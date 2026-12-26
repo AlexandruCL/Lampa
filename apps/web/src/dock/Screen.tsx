@@ -39,8 +39,8 @@ export function Bar({ demo, onHome, end }: Pick<Props, "demo" | "onHome" | "end"
       ) : (
         <span className={styles.mark}>LAMPA</span>
       )}
-      <span className={styles.gap} />
       {demo && <DemoBadge />}
+      <span className={styles.gap} />
       {end}
     </header>
   );
