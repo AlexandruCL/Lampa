@@ -1,5 +1,5 @@
 import { LAMP_TARGET, type LampsMessage } from "@lampa/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { unlockAudio } from "../audio/context";
 import {
   BURST_AT_MS,
@@ -41,44 +41,71 @@ export function PhoneFinale({ site, shown }: { site?: PhoneSite; shown?: FinaleS
 }
 
 type Run = { at: number; clock: (deviceNow: number) => number; reduced: boolean; delayMs: number; handle: FinaleHandle };
+/** `at` and the clock it is on: the server's for the shared finale, this phone's for its own. */
+type Start = { at: number; clock: (deviceNow: number) => number };
+
+let playing: FinaleHandle | null = null;
 
 function LiveFinale({ site }: { site?: PhoneSite }) {
   const message = useFinale();
   const offset = useClockOffset();
   const offsetRef = useRef(offset);
   offsetRef.current = offset;
-  const [run, setRun] = useState<Run | null>(null);
-  const [closed, setClosed] = useState<number | null>(null);
-  const [, setTick] = useState(0);
-  const rerender = () => setTick((n) => n + 1);
-  const handleRef = useRef<FinaleHandle | null>(null);
 
   useEffect(() => {
     void startClockOffset();
     void preloadFinale();
-    // Any view change stops the waltz, the Memorial included (Patrick, hour 37); Back only closes the overlay.
-    return () => handleRef.current?.stop();
   }, []);
 
-  useEffect(() => {
-    if (!message) return;
+  // One clock for the whole run, as startFinale plays once per `at`: an offset arriving later must not re-time the visuals.
+  const start = useMemo<Start | null>(() => {
+    if (!message) return null;
     const at = message.startAt;
     const got = receivedAt.get(message) ?? Date.now();
     const off = offsetRef.current;
-    // One clock for the whole run, as startFinale plays once per `at`: an offset arriving later must not re-time the visuals.
-    const clock = (deviceNow: number) => finaleClock(off, at, deviceNow, got);
+    return { at, clock: (deviceNow) => finaleClock(off, at, deviceNow, got) };
+  }, [message]);
+  return start && <FinaleRun key={start.at} site={site} start={start} />;
+}
+
+/** Time for the crackle and the waltz to load after the tap. */
+const OWN_LEAD_MS = 700;
+
+/** The evening of 12 November 1884 for one visitor, whenever they ask for it. Mount it in the tap. */
+export function OwnFinale({ site, onEnd }: { site?: PhoneSite; onEnd: () => void }) {
+  const [start] = useState<Start>(() => ({ at: Date.now() + OWN_LEAD_MS, clock: (now) => now }));
+  return <FinaleRun site={site} start={start} onEnd={onEnd} />;
+}
+
+function FinaleRun({ site, start, onEnd }: { site?: PhoneSite; start: Start; /** Of an own finale: Back ends its sound too, and it reports its end. */ onEnd?: () => void }) {
+  const [run, setRun] = useState<Run | null>(null);
+  const [closed, setClosed] = useState(false);
+  const [, setTick] = useState(0);
+  const rerender = () => setTick((n) => n + 1);
+  const end = useRef(onEnd);
+  end.current = onEnd;
+
+  useEffect(() => {
+    const { at, clock } = start;
     const serverNow = clock(Date.now());
-    const handle = (handleRef.current = startFinale(at, serverNow, { surface: "phone" }));
+    playing?.stop(); // never two waltzes at once
+    const handle = (playing = startFinale(at, serverNow, { surface: "phone" }));
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setRun({ at, clock, reduced, delayMs: Math.min(0, at - serverNow), handle });
     const timers = [0, CRACKLE_MS, BURST_AT_MS, FINALE_END_MS, FINALE_END_MS + LIGHT_LEAVE_MS]
       .map((ms) => at + ms - serverNow)
       .filter((d) => d > 0)
       .map((d) => setTimeout(rerender, d + 1)); // +1: a timer can fire a hair before its boundary
-    return () => timers.forEach(clearTimeout);
-  }, [message]);
+    const over = setTimeout(() => end.current?.(), at + FINALE_END_MS + LIGHT_LEAVE_MS - serverNow + 1);
+    return () => {
+      timers.forEach(clearTimeout);
+      clearTimeout(over);
+      // Any view change stops the waltz, the Memorial included (Patrick, hour 37); Back only closes the overlay.
+      handle.stop();
+    };
+  }, [start]);
 
-  if (!run || closed === run.at) return null;
+  if (!run || closed) return null;
   const now = run.clock(Date.now());
   const { phase } = finalePhase(now, run.at);
   const leaving = phase === "done" && now < run.at + FINALE_END_MS + LIGHT_LEAVE_MS;
@@ -90,7 +117,7 @@ function LiveFinale({ site }: { site?: PhoneSite }) {
       reduced={run.reduced}
       delayMs={run.delayMs}
       suspended={phase === "burst" && run.handle.suspended}
-      onBack={() => setClosed(run.at)} // the waltz plays on to its end (7.12)
+      onBack={onEnd ?? (() => setClosed(true))} // the shared waltz plays on to its end (7.12)
       onTap={async () => {
         await unlockAudio();
         run.handle.resumeWaltz(run.clock(Date.now()));
