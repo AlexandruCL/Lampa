@@ -1,157 +1,150 @@
 import { ConversationProvider } from "@elevenlabs/react";
-import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { stopClip } from "../audio/clip";
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { caughtClink, readingTone, windowChord } from "../audio/note";
 import { Button, Notice, RoundControl } from "../components";
+import { DockControls, DockHead, SideButton } from "../dock/Dock";
+import { siteName, t } from "../i18n/t";
 import { ColourLens } from "../phone/ColourLens";
 import type { WindowPanes } from "../phone/panes";
-import { TopBar } from "../phone/TopBar";
 import { openRearCamera, type CameraResult } from "../sensors/camera";
 import type { PhoneSite } from "../sites/sites";
 import { Captions } from "./Captions";
 import { visitorLang } from "./lang";
+import { GATE_CLOSED, GATE_OPEN, micOn, stepGate, type GateEvent } from "./micGate";
 import { questionsFor, type Question } from "./questions";
-import { speak, stopSpeaking } from "./speak";
 import styles from "./Talk.module.css";
 import { LENS_CLOSED, caughtLine } from "./tools";
-import { playDuckedClip, useLiveTalk, type HandOffs } from "./useLiveTalk";
+import { useAnswers } from "./useAnswers";
+import { useLiveTalk, type HandOffs } from "./useLiveTalk";
 
 type Props = {
   site: PhoneSite;
   demo: boolean;
   remote: boolean;
   mic: Promise<"granted" | "denied">;
+  /** Opened from "Type instead": the keyboard is up and the microphone stays closed. */
+  typing?: boolean;
   onBack: () => void;
   panes: WindowPanes;
   addPane: (pane: { windowId: string; slot: number; hex: string }) => void;
 } & HandOffs;
 
-/** DESIGN 7.3. The only place the conversation SDK is rendered. */
+/** Call inside the tap, before any await (iOS). The SDK opens its own stream, so this one stops at once. */
+export function askForMic(): Promise<"granted" | "denied"> {
+  const media = navigator.mediaDevices;
+  if (!media?.getUserMedia) return Promise.resolve("denied");
+  return media.getUserMedia({ audio: true }).then(
+    (s) => {
+      s.getTracks().forEach((track) => track.stop());
+      return "granted" as const;
+    },
+    () => "denied" as const,
+  );
+}
+
+/** DESIGN 7.3, inside the dock. The only place the conversation SDK is rendered. */
 export function Talk(props: Props) {
   return (
     <ConversationProvider>
-      <TalkScreen {...props} />
+      <TalkDock {...props} />
     </ConversationProvider>
   );
 }
 
-function TalkScreen({ site, demo, remote, mic, onBack, panes, addPane, onEcho, onNextSite }: Props) {
+function TalkDock({ site, demo, remote, mic, typing: typeFirst = false, onBack, panes, addPane, onEcho, onNextSite }: Props) {
   const [lang] = useState(() => visitorLang(navigator.language));
   const talk = useLiveTalk(site, lang, mic, { onEcho, onNextSite });
   const { conversation, mode } = talk;
-  const [held, setHeld] = useState(false);
-  const [handsFree, setHandsFree] = useState(false);
-  const [open, setOpen] = useState(false); // hands-free: the mic is on
+  const [gate, setGate] = useState(typeFirst ? GATE_CLOSED : GATE_OPEN);
+  const [typing, setTyping] = useState(typeFirst);
   const [camera, setCamera] = useState<Promise<CameraResult> | null>(null);
   const live = mode === "live";
-  const micOn = handsFree ? open : held;
+  const speaking = live && conversation.isSpeaking;
+  const hears = live && !camera && micOn(gate, speaking);
+  const step = (e: GateEvent) => setGate((g) => stepGate(g, e));
 
-  // hold to talk: muted from connect, open only while held (or while hands-free is on)
   useEffect(() => {
-    if (live) conversation.setMuted(!micOn);
-  }, [live, micOn]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (live) conversation.setMuted(!hears);
+  }, [live, hears]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const state = !live ? "connecting" : held ? "listening" : conversation.isSpeaking ? "speaking" : micOn ? "listening" : "idle";
-  const label =
-    live && handsFree
-      ? open ? "Tap to stop" : "Tap to talk"
-      : { connecting: "Connecting", listening: "Listening", speaking: "Hold to interrupt", idle: "Hold to talk" }[state];
+  const spoke = useRef(false);
+  useEffect(() => {
+    if (spoke.current && !speaking) step({ type: "spoke" });
+    spoke.current = speaking;
+  }, [speaking]);
+
+  const state = !live ? "connecting" : hears ? "listening" : speaking ? "speaking" : "idle";
+  const label = t(({ connecting: "talk.connecting", listening: "talk.listening", speaking: "talk.interrupt", idle: "talk.tap" } as const)[state]);
 
   const leave = () => {
     conversation.endSession();
     onBack();
   };
 
-  // tap-to-ask: one answer at a time; `turn` drops results of a stopped answer (a cancel resolves speak "failed")
   const [questions] = useState(() => questionsFor(site.id, lang));
-  const [playing, setPlaying] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const turn = useRef(0);
-  useEffect(
-    () => () => {
-      stopClip();
-      stopSpeaking();
-    },
-    [],
-  );
-  const ask = (q: Question) => {
-    const t = ++turn.current;
-    stopClip();
-    stopSpeaking();
-    setFailed(false);
-    if (playing === q.id) return setPlaying(null);
-    setPlaying(q.id);
-    talk.addAnswer(q.a);
-    const done = (end: "ended" | "stopped" | "failed") => {
-      if (turn.current !== t) return;
-      setPlaying(null);
-      setFailed(end === "failed");
-    };
-    // no file: speak inside the tap, iOS wants a gesture for the browser voice
-    const voice = () => speak(q.a, lang).then(done);
-    if (!q.file) return void voice();
-    void playDuckedClip(q.file, true).then((end) => (end === "failed" && turn.current === t ? voice() : done(end)));
-  };
+  const answers = useAnswers(lang, (q) => talk.addLines([{ role: "user", text: q.q }, { role: "agent", text: q.a }]));
+  const resting = mode === "fallback" || mode === "timeup";
+  const name = siteName(site);
 
   return (
     <>
       <div className={styles.tint} style={{ backgroundColor: talk.light?.hex, opacity: talk.light?.alpha ?? 0 }} aria-hidden="true" />
-      <main className={styles.page}>
-        <TopBar siteName={site.name} onBack={leave} demo={demo} />
-        <div className={styles.body}>
-          <Captions name={site.name} lines={talk.lines} timeUp={talk.timeUp} tapToAsk={mode === "fallback" || mode === "timeup"} />
-          <div className={styles.actions}>
-            {live && talk.catchWaiting && !camera && (
-              <Button
-                variant="primary"
-                size="l"
-                block
-                onClick={() => setCamera(openRearCamera())} // inside the tap: iOS needs it before any await
-              >
-                Catch a colour
-              </Button>
-            )}
-            {(mode === "fallback" || mode === "timeup") && (
-              <TapToAsk
-                questions={questions}
-                notice={mode === "fallback" ? talk.notice : null}
-                playing={playing}
-                failed={failed}
-                onTap={ask}
-              />
-            )}
-            {(mode === "connecting" || live) && (
-              <>
-                <TalkControl
-                  state={state}
-                  label={label}
-                  getLevel={conversation.getInputVolume}
-                  onPress={() => {
-                    if (!live) return; // connecting: holding does nothing
-                    if (handsFree) setOpen((o) => !o);
-                    else setHeld(true);
-                  }}
-                  onRelease={() => setHeld(false)}
-                />
-                <Button
-                  variant="secondary"
-                  aria-pressed={handsFree}
-                  onClick={() => {
-                    setHandsFree(!handsFree);
-                    setOpen(!handsFree);
-                    setHeld(false);
-                  }}
-                >
-                  Hands-free
-                </Button>
-              </>
-            )}
-            <Button variant="quiet" onClick={leave}>
-              End conversation
-            </Button>
-          </div>
+      <DockHead name={name} />
+      <Captions name={name} lines={talk.lines} timeUp={talk.timeUp} tapToAsk={resting} connecting={mode === "connecting"} />
+      {live && talk.catchWaiting && !camera && (
+        <div className={styles.actions}>
+          <Button
+            variant="primary"
+            size="l"
+            block
+            onClick={() => setCamera(openRearCamera())} // inside the tap: iOS needs it before any await
+          >
+            {t("site.catch")}
+          </Button>
         </div>
-      </main>
+      )}
+      {resting && (
+        <TapToAsk
+          questions={questions}
+          notice={mode === "fallback" ? talk.notice : null}
+          playing={answers.playing}
+          failed={answers.failed}
+          onTap={answers.ask}
+        />
+      )}
+      {!resting && typing && <TypeRow ready={live} onSend={(text) => talk.sendText(text)} />}
+      {resting ? (
+        <div className={styles.actions}>
+          <Button variant="quiet" block onClick={leave}>
+            {t("talk.end")}
+          </Button>
+        </div>
+      ) : (
+        <DockControls
+          left={<SideButton icon="close" label={t("talk.end")} onClick={leave} />}
+          right={
+            <SideButton
+              icon="keyboard"
+              label={t("talk.type")}
+              expanded={typing}
+              onClick={() => {
+                if (!typing) step({ type: "typing" });
+                setTyping(!typing);
+              }}
+            />
+          }
+        >
+          <TalkControl
+            state={state}
+            label={label}
+            getLevel={conversation.getInputVolume}
+            onPress={() => {
+              if (live) step({ type: "press", at: performance.now(), speaking }); // connecting: holding does nothing
+            }}
+            onRelease={() => step({ type: "release", at: performance.now() })}
+          />
+        </DockControls>
+      )}
       {camera && (
         <ColourLens
           site={site}
@@ -177,10 +170,37 @@ function TalkScreen({ site, demo, remote, mic, onBack, panes, addPane, onEcho, o
   );
 }
 
-const NOTICE = {
-  resting: "Live conversation is resting. Tap a question.",
-  mic_off: "The microphone is off, so the monument cannot hear you. Tap a question instead, or allow the microphone in your browser settings.",
-};
+/** A question for the live conversation from the keyboard. */
+export function TypeRow({ ready, onSend }: { ready: boolean; onSend: (text: string) => void }) {
+  const [text, setText] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus({ preventScroll: true }), []);
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    const clean = text.trim();
+    if (!clean || !ready) return;
+    onSend(clean);
+    setText("");
+  };
+  return (
+    <form className={styles.type} onSubmit={send}>
+      <input
+        ref={input}
+        className={styles.input}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={300}
+        autoComplete="off"
+        enterKeyHint="send"
+        aria-label={t("talk.type_label")}
+        placeholder={t("talk.type_label")}
+      />
+      <Button variant="secondary" type="submit" disabled={!ready || !text.trim()}>
+        {t("talk.ask")}
+      </Button>
+    </form>
+  );
+}
 
 /** DESIGN 7.3 fallback and time-up: one button per question; `notice` is null at time-up. */
 export function TapToAsk({
@@ -196,30 +216,21 @@ export function TapToAsk({
   failed: boolean;
   onTap: (q: Question) => void;
 }) {
+  const key = notice && (`talk.${notice}${questions.length === 0 ? "_none" : ""}` as const);
   return (
     <div className={styles.questions}>
-      {notice && questions.length === 0 ? (
-        notice === "mic_off" ? (
-          <Notice variant="error">
-            The microphone is off, so the monument cannot hear you. Allow the microphone in your browser settings, then try again.
-          </Notice>
-        ) : (
-          <Notice variant="info">Live conversation is resting. Try again in a few minutes.</Notice>
-        )
-      ) : (
-        notice && <Notice variant={notice === "resting" ? "info" : "error"}>{NOTICE[notice]}</Notice>
-      )}
-      {failed && <Notice variant="error">Could not play the answer. Here it is as text.</Notice>}
+      {key && <Notice variant={notice === "resting" ? "info" : "error"}>{t(key)}</Notice>}
+      {failed && <Notice variant="error">{t("talk.play_failed")}</Notice>}
       {questions.map((q) => (
-        <Button key={q.id} variant="secondary" size="l" block icon={playing === q.id ? "pause" : undefined} onClick={() => onTap(q)}>
-          {playing === q.id ? "Playing" : q.q}
+        <Button key={q.id} variant="secondary" size="l" block icon={playing === q.id ? "pause" : "play"} onClick={() => onTap(q)}>
+          {playing === q.id ? t("talk.playing") : q.q}
         </Button>
       ))}
     </div>
   );
 }
 
-/** RoundControl with the mic level read once per animation frame while listening; a leaf so Captions do not re-render each frame. */
+/** The lamp with the mic level read once per animation frame while listening; a leaf so Captions do not re-render each frame. */
 function TalkControl({ getLevel, ...props }: ComponentProps<typeof RoundControl> & { getLevel: () => number }) {
   const [level, setLevel] = useState(0);
   const get = useRef(getLevel);
@@ -232,5 +243,5 @@ function TalkControl({ getLevel, ...props }: ComponentProps<typeof RoundControl>
     });
     return () => cancelAnimationFrame(id);
   }, [props.state]);
-  return <RoundControl {...props} level={level} />;
+  return <RoundControl dock {...props} level={level} />;
 }

@@ -193,8 +193,16 @@ export function useLiveTalk(site: PhoneSite, lang: AgentLang, mic: Promise<"gran
   }, [conversation.isSpeaking]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => duck("live", false), []);
 
-  /** A tapped question's answer, shown as a persona line. */
-  const addAnswer = (text: string) => setLines((ls) => [...ls, { key: `tap-${ls.length}`, role: "agent", text }]);
+  /** A tapped question and its answer, or a typed question, shown as captions. */
+  const addLines = (add: { role: "agent" | "user"; text: string }[]) =>
+    setLines((ls) => [...ls, ...add.map((l, i) => ({ key: `tap-${ls.length + i}`, ...l }))]);
 
-  return { conversation, mode, notice, timeUp, lines, light, catchWaiting, settleCatch, addAnswer };
+  /** A typed question. The SDK does not send it back as a transcript, so the caption is added here. */
+  const sendText = (text: string) => {
+    if (modeRef.current !== "live") return;
+    conv.current.sendUserMessage(text);
+    addLines([{ role: "user", text }]);
+  };
+
+  return { conversation, mode, notice, timeUp, lines, light, catchWaiting, settleCatch, addLines, sendText };
 }

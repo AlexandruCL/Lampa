@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ArchiveImage } from "../audio/clips";
+import { t } from "../i18n/t";
 import { Sheet } from "../phone/Sheet";
 import styles from "./Archive.module.css";
 
@@ -18,12 +19,12 @@ export const shownImage = (image: ArchiveImage, lang: string): ShownImage => ({
 export function ArchiveSheet({ image, onClose }: { image: ShownImage; onClose: () => void }) {
   const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
   return (
-    <Sheet title="Archive image" onClose={onClose}>
+    <Sheet title={t("archive.title")} onClose={onClose}>
       {state === "error" ? (
-        <p className={styles.error}>This image did not load.</p>
+        <p className={styles.error}>{t("archive.error")}</p>
       ) : (
         <>
-          {state === "loading" && <div className={styles.loading}>Loading image</div>}
+          {state === "loading" && <div className={styles.loading}>{t("archive.loading")}</div>}
           <img
             className={state === "loading" ? styles.hidden : styles.image}
             src={image.src}
