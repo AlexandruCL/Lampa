@@ -31,3 +31,26 @@ const PHOTOS: Record<string, SitePhoto[]> = {
 
 /** The site's historical photos (1 to 3), or none. */
 export const photosFor = (siteId: string): SitePhoto[] => PHOTOS[siteId] ?? [];
+
+export type StagePhoto = SitePhoto & { url: string };
+
+/** The Bega in 1910, on the stage of the bridges: the archive has no photograph of a bridge yet. */
+const BEGA: StagePhoto = { ...PHOTOS.bastion!.find((p) => p.file === "1910-bega.jpg")!, url: "/photos/bastion/1910-bega.jpg" };
+
+/** The photographs that stand on the stage of a place, oldest first. */
+export const stagePhotos = (siteId: string, bridge = false): StagePhoto[] =>
+  bridge ? [BEGA] : photosFor(siteId).map((p) => ({ ...p, url: `/photos/${siteId}/${p.file}` }));
+
+/** The first year named in a photo's date: "c. 1905–1918" is 1905. */
+export const firstYear = (p: SitePhoto): string => p.year.match(/\d{4}/)?.[0] ?? p.year;
+
+/** Short names for the year buttons; a second photograph of the same year is numbered. */
+export function yearLabels(photos: readonly SitePhoto[]): string[] {
+  const seen = new Map<string, number>();
+  return photos.map((p) => {
+    const y = firstYear(p);
+    const n = (seen.get(y) ?? 0) + 1;
+    seen.set(y, n);
+    return n === 1 ? y : `${y} · ${n}`;
+  });
+}
