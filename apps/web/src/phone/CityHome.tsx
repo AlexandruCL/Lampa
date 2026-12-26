@@ -1,0 +1,179 @@
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { Notice, RoundControl } from "../components";
+import { Dock, DockControls, DockHead, DockLog, DockNote, DockQuestions, DockTray, SideButton, type TrayItem } from "../dock/Dock";
+import { Screen } from "../dock/Screen";
+import { haversineM } from "../geo/geo";
+import { MAX_ACCURACY_M, type Fix } from "../geo/geofence";
+import { siteName, t, type Key } from "../i18n/t";
+import { LampPill } from "../lamp/LampPill";
+import { formatDistance } from "../nav/format";
+import { suggestNext } from "../nav/score";
+import { visitedSites } from "../nav/visited";
+import { readDemo } from "../sensors/demo";
+import { requestCompass, type PrimerResult } from "../sensors/primer";
+import { useGeolocation } from "../sensors/useGeolocation";
+import { CITY, findSite, isBridge, PLACES, SITES, type PhoneSite } from "../sites/sites";
+import { FlatMap } from "../stage/FlatMap";
+import { MapStage } from "../stage/MapStage";
+import { CardStage } from "../stage/Card";
+import type { CardFace } from "../stage/table";
+import { visitorLang } from "../talk/lang";
+import type { Question } from "../talk/questions";
+import { askForMic, Talk } from "../talk/Talk";
+import { useAnswers } from "../talk/useAnswers";
+import { Between } from "./Between";
+import { cityQuestions } from "./cityQuestions";
+import { CitySheet } from "./CitySheet";
+import { emptyWindow } from "./panes";
+import { firstPhoto, stagePhotos } from "./photos";
+import { useCity } from "./useCity";
+
+type Props = { primer: PrimerResult; demo: boolean; remote: boolean; notice?: ReactNode };
+
+const NO_PANES = () => {};
+
+/** What a place still closed says of itself. */
+const closedLine = (site: PhoneSite): Key => (site.is_memorial ? "place.closed_memorial" : isBridge(site) ? "place.closed_bridge" : "place.closed");
+
+/** A place that was woken on this visit shows its photograph; every other card keeps its back to the visitor. */
+export function cityFaces(visited: ReadonlySet<string>): Map<string, CardFace> {
+  return new Map(PLACES.map((p) => [p.id, visited.has(p.id) ? stagePhotos(p.id, isBridge(p))[firstPhoto(p.id)]! : "closed"]));
+}
+
+/** The first screen: the city on its paper map, and the lamp that talks to it. A place on the map is chosen here and walked to. */
+export function CityHome({ primer, demo, remote, notice }: Props) {
+  const { search, state } = useLocation();
+  const navigate = useNavigate();
+  const city = useCity();
+  const { position, status } = useGeolocation(demo ? readDemo(search) : null);
+  const good = useRef<Fix | null>(null);
+  if (position && position.accuracy <= MAX_ACCURACY_M) good.current = position;
+  const here = good.current;
+
+  const [at, setAt] = useState<string | null>(() => (state as { at?: string } | null)?.at ?? null);
+  const [view, setView] = useState<"home" | "talk" | "walk">("home");
+  const [walkTo, setWalkTo] = useState<string | undefined>();
+  const [mic, setMic] = useState<Promise<"granted" | "denied"> | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [sheet, setSheet] = useState<"window" | null>(null);
+
+  const [faces] = useState(() => cityFaces(visitedSites()));
+  const next = useMemo(() => suggestNext({ sites: SITES, position: here, glow: city.glow, visited: visitedSites() }).suggestion, [here, city.glow]);
+  const [lang] = useState(() => visitorLang(navigator.language));
+  const questions = cityQuestions(lang, next);
+  const [answered, setAnswered] = useState<Question | null>(null);
+  const answers = useAnswers(lang, setAnswered);
+
+  const site = at ? findSite(at) : undefined;
+  const locationOff = remote || status === "denied" || status === "unavailable" || primer.location !== "granted";
+
+  const pick = (id: string | null) => {
+    answers.stop();
+    setAt(id);
+  };
+  const walk = (id?: string) => {
+    // The demo primer asks for no motion permission; on an iPhone the prompt must come from this tap.
+    if (demo && !new URLSearchParams(search).has("heading")) void requestCompass();
+    answers.stop();
+    setSheet(null);
+    setWalkTo(id);
+    setView("walk");
+  };
+  const talk = (withKeys: boolean) => {
+    answers.stop();
+    setMic(askForMic());
+    setTyping(withKeys);
+    setView("talk");
+  };
+  const open = (id: string) => navigate(`/s/${id}${search}`, { state: primer });
+
+  if (view === "walk") {
+    return <Between from={null} primer={primer} demo={demo} remote={remote || primer.location === "denied"} notice={notice} initialTarget={walkTo} onBack={() => setView("home")} />;
+  }
+
+  const stage = (
+    <MapStage
+      at={at}
+      faces={faces}
+      glow={city.glow}
+      lamps={city.lamps?.litToday ?? 0}
+      candles={city.candles}
+      you={here}
+      onPick={view === "talk" ? undefined : pick}
+      fallback={site ? <CardStage site={site} message={t(site.is_memorial ? "card.memorial" : "card.closed")} /> : <FlatMap onPick={pick} />}
+    />
+  );
+  const end = <LampPill lamps={city.lamps} connected={city.connected} />;
+
+  if (view === "talk" && mic) {
+    return (
+      <Screen demo={demo} stage={stage} end={end}>
+        <Dock label={siteName(CITY)}>
+          <Talk
+            site={CITY}
+            demo={demo}
+            remote={remote}
+            mic={mic}
+            typing={typing}
+            questions={questions}
+            here={here}
+            onBack={() => setView("home")}
+            onNextSite={walk}
+            panes={emptyWindow}
+            addPane={NO_PANES}
+          />
+        </Dock>
+      </Screen>
+    );
+  }
+
+  if (site) {
+    const turn = (step: number) => pick(PLACES[(PLACES.indexOf(site) + step + PLACES.length) % PLACES.length]!.id);
+    const away = here && !locationOff ? haversineM(here, site) : null;
+    return (
+      <Screen demo={demo} stage={stage} end={end} onHome={() => pick(null)}>
+        <Dock label={siteName(site)}>
+          {notice && <DockNote>{notice}</DockNote>}
+          <DockHead name={siteName(site)} onPrev={() => turn(-1)} onNext={() => turn(1)} prevLabel={t("city.prev")} nextLabel={t("city.next")} />
+          <DockLog live>{t(closedLine(site))}</DockLog>
+          {away !== null && <DockLog quiet>{t("place.away", { distance: formatDistance(away) })}</DockLog>}
+          {!remote && locationOff && <DockLog quiet>{t("place.location_off")}</DockLog>}
+          <DockControls left={<SideButton icon="back" label={t("city.back")} onClick={() => pick(null)} />}>
+            {remote ? (
+              <RoundControl dock state="idle" icon="next" label={t("place.open", { name: siteName(site) })} onTap={() => open(site.id)} />
+            ) : (
+              <RoundControl dock state="idle" icon="walk" label={t("place.walk")} onTap={() => walk(site.id)} />
+            )}
+          </DockControls>
+          {!remote && locationOff && <DockTray items={[{ id: "here", icon: "here", label: t("place.here_now"), onPress: () => open(site.id) }]} />}
+        </Dock>
+      </Screen>
+    );
+  }
+
+  const tray: TrayItem[] = [{ id: "window", icon: "window", label: t("city.window"), onPress: () => setSheet("window") }];
+  return (
+    <Screen demo={demo} stage={stage} end={end}>
+      <Dock label={t("city.title")}>
+        {notice && !answered && <DockNote>{notice}</DockNote>}
+        <DockHead name={t("city.title")} />
+        {answers.failed && (
+          <DockNote>
+            <Notice variant="error">{t("talk.play_failed")}</Notice>
+          </DockNote>
+        )}
+        {answered ? <DockLog you={answered.q}>{answered.a}</DockLog> : <DockLog quiet>{t("city.line")}</DockLog>}
+        <DockQuestions questions={questions} playing={answers.playing} onTap={(id) => answers.ask(questions.find((q) => q.id === id)!)} />
+        <DockControls
+          left={<SideButton icon="walk" label={t("city.walk")} onClick={() => walk()} />}
+          right={<SideButton icon="keyboard" label={t("talk.type")} onClick={() => talk(true)} />}
+        >
+          <RoundControl dock state="idle" label={t("talk.tap")} onTap={() => talk(false)} />
+        </DockControls>
+        <DockTray items={tray} />
+      </Dock>
+      {sheet === "window" && <CitySheet city={city} onWalk={() => walk()} onClose={() => setSheet(null)} />}
+    </Screen>
+  );
+}

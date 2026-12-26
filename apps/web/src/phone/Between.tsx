@@ -19,7 +19,7 @@ import type { PrimerResult } from "../sensors/primer";
 import { useCompass } from "../sensors/useCompass";
 import { useGeofence } from "../sensors/useGeofence";
 import { useGeolocation } from "../sensors/useGeolocation";
-import { findSite, SITES, type PhoneSite } from "../sites/sites";
+import { CITY, findSite, SITES, type PhoneSite } from "../sites/sites";
 import styles from "./Between.module.css";
 import { CompassCard } from "./CompassCard";
 import { DemoBadge } from "./DemoBadge";
@@ -34,7 +34,7 @@ type BetweenProps = {
   demo: boolean;
   remote: boolean;
   notice?: ReactNode; // the location-denied Notice of 7.1
-  onBack?: () => void; // absent on "/"
+  onBack?: () => void;
   onTarget?: (siteId: string) => void; // Patrick: the beacon follows the chosen site
   onArrive?: (siteId: string) => void; // Patrick: the arrival chime; never called for the memorial
   initialTarget?: string; // the site suggest_next_site chose; used as the first targetId
@@ -150,8 +150,8 @@ export function Between({ from, primer, demo, remote, notice, onBack, onTarget, 
   return (
     <>
     <main className={`${styles.page} ${dim ? styles.dim : ""}`}>
-      {from && onBack ? (
-        <TopBar siteName={siteName(from)} onBack={onBack} demo={demo} />
+      {onBack ? (
+        <TopBar siteName={siteName(from ?? CITY)} onBack={onBack} demo={demo} />
       ) : (
         <div className={styles.top}>{demo && <DemoBadge />}</div>
       )}
