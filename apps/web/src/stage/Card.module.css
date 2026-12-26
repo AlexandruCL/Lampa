@@ -11,13 +11,14 @@
 figure.card { display: flex; flex-direction: column; padding: 10px 10px 0; animation: set-down var(--dur-base) var(--ease-out); }
 .photo {
   display: block;
-  max-width: calc(100cqw - 52px);
-  max-height: calc(100cqh - 78px);
+  width: min(calc(100cqw - 34px), calc((100cqh - 66px) * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  background: var(--card-edge);
   border: var(--border-divider) solid var(--card-line);
 }
 .foot { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-s); padding: 6px 2px 8px; contain: inline-size; }
 .year { font: 600 1.0625rem/1.2 var(--font-display); white-space: nowrap; }
-.credit { font: 400 0.75rem/1.2 var(--font-ui); color: var(--ink-on-light-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.credit { min-width: 0; font: 400 0.75rem/1.2 var(--font-ui); color: var(--ink-on-light-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 1400 x 1040 of the printed card, scaled to the free area */
 .post {

@@ -8,8 +8,8 @@ import { useFree } from "./useFree";
 /** A cabinet card of the 1880s: the photograph on cream board, with its year and its source under it. */
 export function CabinetCard({ photo }: { photo: StagePhoto }) {
   return (
-    <figure className={styles.card}>
-      <img key={photo.url} className={styles.photo} src={photo.url} alt={photo.caption[LANG]} />
+    <figure key={photo.url} className={styles.card} style={{ "--ratio": photo.ratio } as CSSProperties}>
+      <img className={styles.photo} src={photo.url} alt={photo.caption[LANG]} />
       <figcaption className={styles.foot}>
         <span className={styles.year}>{photo.year}</span>
         <span className={styles.credit}>{photo.credit}</span>
@@ -38,8 +38,8 @@ export function Postcard({ site, message }: { site: PhoneSite; message: string }
 
 /** The stage without the map: one card in the free part of the screen. */
 export function CardStage({ site, photo, message, years }: { site: PhoneSite; photo?: StagePhoto; message?: string; /** Keep room for the year buttons. */ years?: boolean }) {
-  const free = useFree();
-  const area: CSSProperties = { left: free.left, right: free.right, top: free.top, bottom: free.bottom + (years ? 56 : 0) };
+  const free = useFree(years);
+  const area: CSSProperties = { left: free.left, right: free.right, top: free.top, bottom: free.bottom };
   return (
     <div className={styles.area} style={area}>
       {photo ? <CabinetCard photo={photo} /> : <Postcard site={site} message={message ?? t("card.here")} />}

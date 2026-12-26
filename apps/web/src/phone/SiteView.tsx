@@ -30,7 +30,7 @@ import { GlowMark } from "./GlowMark";
 import { listensToRiver, mainOf, offersOf, type Main, type Offer } from "./offers";
 import { PaintLight } from "./PaintLight";
 import { applyPane, emptyWindow } from "./panes";
-import { stagePhotos, yearLabels } from "./photos";
+import { firstPhoto, stagePhotos, yearLabels } from "./photos";
 import { RoseWindow } from "./RoseWindow";
 import styles from "./SiteView.module.css";
 import { useSiteGlow } from "./useSiteGlow";
@@ -83,7 +83,7 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
   const [nextTarget, setNextTarget] = useState<string | undefined>();
 
   const photos = stagePhotos(site.id, bridge);
-  const [photo, setPhoto] = useState(0);
+  const [photo, setPhoto] = useState(() => firstPhoto(site.id));
 
   const [lang] = useState(() => visitorLang(navigator.language));
   const [questions] = useState(() => questionsFor(site.id, lang));
