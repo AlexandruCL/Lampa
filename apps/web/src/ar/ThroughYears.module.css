@@ -1,0 +1,35 @@
+.view { position: fixed; inset: 0; overflow: hidden; background: var(--bg); color: var(--text); animation: open var(--dur-base) var(--ease-out); }
+@keyframes open { from { opacity: 0; } to { opacity: 1; } }
+.camera { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* the photographs of all years lie on one plane, so the years change without a jump */
+.plane { position: absolute; left: 50%; top: 50%; display: grid; will-change: transform; pointer-events: none; }
+.photo {
+  grid-area: 1 / 1;
+  place-self: center;
+  width: calc(min(100vw, 68dvh) * var(--size));
+  max-width: none;
+  aspect-ratio: var(--ratio);
+  position: relative;
+  overflow: hidden;
+  transition: opacity 700ms ease, width var(--dur-fast) var(--ease-out);
+  /* no frame: the photograph melts into the street at its edges */
+  --fade: transparent, #000 14%, #000 86%, transparent;
+  -webkit-mask-image: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade));
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade));
+  mask-composite: intersect;
+}
+
+.photo img { position: absolute; max-width: none; }
+/* while it is being lined up the street shows through */
+.thin { opacity: 0.62; }
+.gone { opacity: 0; }
+.says { display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.caption { display: grid; place-items: center; min-height: 2.5rem; margin: 0; font: var(--type-label); text-wrap: balance; }
+.line { margin: 0 auto; max-width: 44ch; font: var(--type-meta); color: var(--text-2); text-wrap: balance; }
+.line { min-height: 2.75rem; }
+.rest { visibility: hidden; }
+.put { display: grid; align-self: center; width: 176px; }
+.actions { margin-top: var(--space-xs); }
+.credit { margin: 0; font: 400 0.75rem/1.2 var(--font-ui); color: var(--text-3); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .photo { transition: opacity var(--dur-fast) linear; } }

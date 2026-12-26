@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLACES, isBridge } from "../sites/sites";
-import { firstPhoto, firstYear, photosFor, stagePhotos, yearLabels } from "./photos";
+import { firstPhoto, firstYear, photosFor, stagePhotos, streetPart, yearLabels } from "./photos";
 
 const PUBLIC = join(import.meta.dirname, "../../public");
 
@@ -45,4 +45,14 @@ describe("stagePhotos", () => {
 describe("yearLabels", () => {
   it("takes the first year of a range", () => expect(yearLabels(photosFor("victoriei"))).toEqual(["1880", "1905", "1920"]));
   it("numbers a second photograph of the same year", () => expect(yearLabels(photosFor("mx"))).toEqual(["1900", "1900 · 2"]));
+});
+
+describe("streetPart", () => {
+  it("shows the whole picture when nothing is cut", () => {
+    const part = streetPart({ ratio: 1.5 });
+    expect(part).toEqual({ ratio: 1.5, width: "100%", height: "100%", left: "0%", top: "0%" });
+  });
+  it("cuts the frame and keeps the picture's proportions", () => {
+    expect(streetPart({ ratio: 1.5, street: [0.25, 0, 0.75, 0.5] })).toEqual({ ratio: 1.5, width: "200%", height: "200%", left: "-50%", top: "0%" });
+  });
 });

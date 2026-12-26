@@ -19,6 +19,7 @@
 .head { display: flex; align-items: center; gap: var(--space-xs); text-align: center; }
 .edge { flex: none; width: var(--tap-min); }
 .name { flex: 1; min-width: 0; margin: 0; font: var(--type-title); letter-spacing: var(--type-title-tracking); text-wrap: balance; }
+.alone { text-align: center; }
 
 .log { margin-top: var(--space-2xs); min-height: 0; max-height: 140px; overflow-y: auto; overscroll-behavior: contain; text-align: center; }
 .log p { margin: 0 auto; max-width: 52ch; font: var(--type-body); text-wrap: pretty; }

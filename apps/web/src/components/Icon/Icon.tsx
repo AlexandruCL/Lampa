@@ -21,7 +21,9 @@ export type IconName =
   | "years"
   | "voice"
   | "river"
-  | "sound";
+  | "sound"
+  | "plus"
+  | "minus";
 
 const PATHS: Record<IconName, string> = {
   back: "M15 5l-7 7 7 7",
@@ -46,6 +48,8 @@ const PATHS: Record<IconName, string> = {
   years: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 15.5l3-4 2 2.5 1.5-1.5 2 3z",
   voice: "M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2",
   river: "M3 8c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
   sound: "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10",
 };
 

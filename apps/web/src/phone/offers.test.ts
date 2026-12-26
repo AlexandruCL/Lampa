@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findSite, type PhoneSite } from "../sites/sites";
-import { lampAt, listensToRiver, mainOf, offersOf, sendsBottles } from "./offers";
+import { hasYears, lampAt, listensToRiver, mainOf, offersOf, sendsBottles } from "./offers";
 
 const place = (id: string) => findSite(id)!;
 const added = (interactions: string[]): PhoneSite => ({ id: "x", name: "X", lat: 0, lng: 0, is_memorial: false, lamp: interactions.includes("lamp"), interactions });
@@ -19,6 +19,14 @@ describe("what a place offers", () => {
     expect(lampAt(added(["talk"]), false)).toBe("story");
     expect(lampAt(added(["talk", "lamp"]), false)).toBe("raise");
     expect(lampAt(place("cathedral"), false)).toBeNull();
+  });
+
+  it("the years need the spot and its own photographs", () => {
+    expect(["mx", "unirii", "victoriei", "bastion"].every((id) => hasYears(place(id), false))).toBe(true);
+    expect(hasYears(place("unirii"), true)).toBe(false);
+    expect(hasYears(place("cathedral"), false)).toBe(false);
+    expect(hasYears(place("pod-maria"), false)).toBe(false);
+    expect(hasYears(added(["talk"]), false)).toBe(false);
   });
 
   it("a remote visit cannot raise a lamp and has no bells", () => {
