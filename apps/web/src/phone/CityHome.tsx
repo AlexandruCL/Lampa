@@ -120,7 +120,7 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
   const arrivedNotice = inside && <ArrivedNotice site={inside} onOpen={arrival.open} />;
 
   if (view === "walk") {
-    return <Between from={null} primer={primer} demo={demo} remote={remote || primer.location === "denied"} notice={notice} initialTarget={walkTo} skip={arrival.skip} onBack={() => setView("home")} />;
+    return <Between from={null} primer={primer} demo={demo} remote={remote} notice={notice} initialTarget={walkTo} skip={arrival.skip} onBack={() => setView("home")} />;
   }
 
   const stage = (
