@@ -66,8 +66,8 @@
 .dock .label { width: max-content; max-width: 74vw; }
 /* a short phone: the photograph keeps its room, so the lamp lies down and carries its words */
 @media (max-height: 720px) and (max-width: 899px) {
-  .dock { width: 176px; }
-  .dock .dial { width: 176px; height: 64px; }
+  .dock { width: var(--lamp-width, 176px); }
+  .dock .dial { width: 100%; height: 64px; }
   .dock .level { inset: -5px; border-radius: 38px; }
   .dock .button { width: 100%; height: 64px; border-radius: 32px; place-items: center start; padding-left: 17px; }
   .dock .button svg { width: 32px; height: 32px; }
