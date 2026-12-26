@@ -1,20 +1,15 @@
-.page {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-m);
-  min-height: 100dvh;
-  max-width: var(--column-wide);
-  margin: 0 auto;
-  padding: env(safe-area-inset-top) var(--space-m) calc(var(--space-l) + env(safe-area-inset-bottom));
-  text-align: center;
+.glow { display: flex; justify-content: center; margin-top: 2px; }
+/* the glass of the place, small, over the corner of its photograph */
+.glass {
+  position: absolute;
+  z-index: 1;
+  right: var(--space-s);
+  top: calc(var(--bar) + var(--space-xs) + env(safe-area-inset-top, 0px));
+  padding: var(--space-2xs);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  cursor: pointer;
 }
-.top { align-self: stretch; display: flex; justify-content: flex-end; align-items: center; min-height: var(--tap-primary); z-index: var(--z-demo); }
-.page > [role="status"], .page > [role="alert"] { align-self: stretch; text-align: left; }
-.name { margin: 0; font: var(--type-display); letter-spacing: var(--type-display-tracking); }
-.memorial { margin: 0; color: var(--text-2); font: var(--type-label); }
-.visual { display: flex; justify-content: center; margin: var(--space-m) 0; }
-.actions { margin-top: auto; align-self: stretch; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-s); }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-s); }
-.arrived { margin: 0; color: var(--text-2); font: var(--type-body); }
+.glass:active { transform: scale(var(--press-scale)); }
+@media (min-width: 900px) { .glass { right: var(--space-l); top: calc(var(--bar) + var(--space-l)); } }

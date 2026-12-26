@@ -196,7 +196,6 @@ export default function Join({ siteId }: { siteId?: string }) {
           demo={demo}
           remote={remote}
           notice={notice || undefined}
-          compass={result.compass}
           primer={result}
           arrived={primedThisLoad && (state as { arrived?: boolean } | null)?.arrived === true}
         />
