@@ -26,7 +26,7 @@ The automated tests and the simulated run cover the logic. They do not cover the
 | Bridges missing from `/screen`, the sites list and Pulse on the live app (test I) | Checked only in unit tests and with a mocked API. |
 | `demo:reset` keeping the bridges (test J) | The code changed; no test asserts it. |
 
-Not testable by hand in one session: the 24-hour cut-off, and GPS arrival (nobody can be at the bridges).
+Not testable by hand in one session: the 24-hour cut-off. GPS arrival at a bridge is part of test U.
 
 ## Before you start
 
@@ -85,7 +85,7 @@ This is the demo. If it fails, stop and report before going on.
 ### B. The second leg: Michelangelo → Maria, and Decebal → Maria
 
 1. Phone A: open the Maria link, wake it.
-   - Expect: the listening line, **Next site**, and **no** "Drop an echo in the river" button.
+   - Expect: the listening line, **Next site** as the amber button, and **no** "Drop an echo in the river" button.
 2. Phone B (still at Michelangelo): **Drop an echo in the river**, record, send. Start the stopwatch. Approve on the laptop.
 3. Phone A: expect to hear it between 2 min 03 s and about 2 min 50 s, once.
 4. Phone B: open the Decebal link, drop an echo, send. Restart the stopwatch. Approve.
@@ -131,14 +131,14 @@ Check on one iPhone, in English, then set the iPhone language to Romanian and ch
 
 | Bridge | Must show | Must not show |
 |---|---|---|
-| Decebal | Drop an echo in the river · Next site | The listening line · Talk · Catch a colour · Paint with light · Raise a lamp · Leave an echo · the rose window |
-| Michelangelo | The listening line · Drop an echo in the river · Next site | The same list, except the listening line |
-| Maria | The listening line · Next site | Drop an echo in the river, and the same list |
+| Decebal | Drop an echo in the river · Light a lamp of 1884 · Photos and facts · Next site | The listening line · Talk · AR · Catch a colour · Paint with light · Leave an echo · the rose window |
+| Michelangelo | The listening line · Drop an echo in the river · Light a lamp of 1884 · Photos and facts · Next site | The same list, except the listening line |
+| Maria | The listening line · Next site · Light a lamp of 1884 · Photos and facts | Drop an echo in the river, and the same list |
 
 1. Names: Decebal Bridge / Podul Decebal, Michelangelo Bridge / Podul Michelangelo, Maria Bridge / Podul Maria.
 2. Within a few seconds the glow mark stops saying "Listening for the city…". "Still connecting to the city" must not stay on screen.
 3. Nothing is cut off or overlapping on the iPhone screen, in portrait.
-4. **Next site** opens the compass with the five sites. No bridge is in the list.
+4. **Next site** opens the compass. **Other places** lists the five sites, then the three bridges with the word "Bridge" / "Pod". A bridge is never the suggested place.
 
 ### G. The recorder at a bridge
 
@@ -203,15 +203,16 @@ The pure logic is well covered (about 1000 tests). The screens, the hooks that t
 | Area | Has tests | No test: check by hand |
 |---|---|---|
 | Join and permissions | primer logic, demo mode | `Join.tsx`, the iOS motion and compass prompts, audio unlock |
-| Site view, glow, rose window | glow and pane maths | `SiteView`, `GlowMark`, `RoseWindow`, the live socket hooks |
-| Talk | state machine, tools, captions logic | `Talk.tsx`, `useLiveTalk`, the live ElevenLabs session and microphone |
+| Site view, glow, rose window, map | glow and pane maths, where the map names go | `SiteView`, `MapStage`, `GlowMark`, `RoseWindow`, the live socket hooks |
+| Talk | state machine, microphone gate, tools, captions logic | `Talk.tsx`, `useLiveTalk`, the live ElevenLabs session and microphone |
 | Catch a colour | colour picking, hold, bins, pane sender | `ColourLens`, the rear camera, `useLensReading`, offline sending |
+| AR through the years | how a photograph keeps its spot, the crops | `ThroughYears`, `usePose`, the rear camera on the street |
 | Paint with light | trail offset maths | `PaintLight`, the camera, save and share |
 | Raise a lamp | pitch and lamp maths, pulse | `Lamp`, `usePitch`, `useWakeLock`, the counter |
 | Bells | flick detection, harmony on the API | `Bells`, `bellSound`, two phones ringing together |
 | Echo and whispers | recorder logic, upload, whisper queue | `EchoRecorder`, `useWhispers`, playback on iOS |
 | Memorial | candle stepper, testimony selector | `Memorial`, `Candle`, `Testimony`, narration audio |
-| Between sites | geofence, scoring, nav maths, heading | `Between`, `CompassCard`, `useCompass`, `useGeolocation`, `useNavAudio`, Maps links |
+| Between sites, arrival | geofence, presence, scoring, nav maths, heading | `Between`, `CompassDial`, `useArrival`, `useCompass`, `useGeolocation`, `useNavAudio`, Maps links |
 | Finale | finale timing | `PhoneFinale`, `ScreenFinale`, `useFinale` |
 | Accounts | claim route, session | `AuthProvider`, `KeepMyColours`, the Auth0 redirect on iOS |
 | `/screen` | projection, ticker, windows, candles | `ScreenPage`, `canvas`, `useScreenSocket` |
@@ -242,59 +243,65 @@ Same phones and laptop as Part 1. Use `?demo=1` links for everything except test
 
 ## Tests
 
-### K. Join, permissions and sound
+### K. Join, the first screen and sound
 
 1. Open the MX link in a fresh Safari tab (or a Private tab, so no permission is remembered).
-   - Expect: "Muzeul MX Corneliu Miklosi is asleep.", "Put on headphones…", the button **Wake Muzeul MX Corneliu Miklosi**.
+   - Expect: the map in low light with a closed card, "Muzeul MX Corneliu Miklosi is asleep.", "Put on headphones…", the button **Wake Muzeul MX Corneliu Miklosi**.
 2. Tap **Wake**.
-   - Expect: the site view opens, the sound bed starts within a second or two, and "…is waking." shows for about 4 seconds.
-3. Open the city link and tap **Wake the city**.
-   - Expect: iOS asks for location, then for motion and orientation. Allow both. The compass view opens.
-4. Repeat step 3 in a new Private tab and **deny** location.
-   - Expect: "Location is off. This site still works. To walk to the next one, use the list." The app stays usable.
-5. Deny motion and orientation: expect a **Use the compass** button on the site view, and tapping it asks again.
-6. Open `<app>/s/nowhere`: expect "We could not find this place." and **Show all sites**.
-7. Turn on Airplane Mode and open a link: expect "We could not reach LAMPA…" and **Try again**, which works once the network is back.
-8. Rotate the iPhone to landscape and back: nothing breaks or stays cut off.
+   - Expect: the place opens, the sound bed starts within a second or two, and "…is waking." shows for about 4 seconds.
+3. Open `<app>/` (without demo) and tap **Wake the city**.
+   - Expect: iOS asks for location, then for motion and orientation. Allow both. The first screen opens: the map with eight names, **Tap to talk**, and the bordered amber button **Light a lamp of 1884** under it.
+4. Tap a name on the map: the closed postcard of that place comes to the front, with its distance and **Walk there**. No photograph, no facts and no other button is shown from afar.
+5. Tap **Light a lamp of 1884** on the first screen: the story opens, with the counter, **Walk to…** and **See and hear the 1884 moment**, which plays with sound on this phone only.
+6. Tap a question: the answer is heard and read, and the lamp button then says "Now light your lamp of 1884".
+7. Repeat step 3 in a new Private tab and **deny** location. Choose a place.
+   - Expect: "Location is off, so tap I am here now when you arrive." and the button **I am here now**, which opens the place.
+8. Deny motion and orientation, then tap **Walk the city**: expect a **Use the compass** button, and tapping it asks again.
+9. Open `<app>/s/nowhere`: expect "We could not find this place." and **Show all sites**.
+10. Turn on Airplane Mode and open a link to a place added in the console: expect "We could not reach LAMPA…" and **Try again**, which works once the network is back.
+11. Rotate the iPhone to landscape and back: the dock moves to the left side, and nothing breaks or stays cut off.
+12. Try to swipe left and right on every screen: nothing moves sideways, and the page does not go back by itself except by the Safari edge gesture.
 
 ### L. Site view and live glow
 
-1. At Unirii the site view shows: the name, the glow mark, the lamp counter, the rose window, the historical photos, then Talk, Catch a colour, Paint with light, Raise a lamp, Ring the bells, Leave an echo, Next site.
+1. At Unirii the site view shows: the photograph on its card, the window of colours at the top right, the name, the glow mark, a question, **Tap to talk** with **AR through the years** and **Type instead** beside it, **Light a lamp of 1884**, then Catch a colour, Leave an echo, Ring the bells, Photos and facts, Paint with light, Next site.
 2. The glow mark leaves "Listening for the city…" within a few seconds and shows Asleep, Waking, Awake or Fully lit.
-3. With phone B catching a colour at the same site (test N), phone A's rose window gains the pane within a couple of seconds, without a reload.
-4. Swipe the historical photos: captions and credits are readable, nothing overlaps.
+3. With phone B catching a colour at the same site (test N), phone A's window gains the pane within a couple of seconds, without a reload. Tap the window: it opens large, with "N of 48 panes".
+4. At Victoriei tap the years 1880, 1905 and 1920: the photograph changes. **Photos and facts** shows every photograph under the other, with captions and credits, then the facts with their sources.
 5. Turn on Airplane Mode for 20 seconds, then off.
    - Expect: the glow shows "(last known)" while offline and recovers by itself.
 6. Check the bottom of the screen: no button sits under the iPhone's home indicator.
 
 ### M. Talk
 
-1. At Victoriei tap **Talk**. Allow the microphone.
+1. At Victoriei tap **Tap to talk**. Allow the microphone.
    - Expect: the site greets you by voice within about 8 seconds, in the phone's language.
-2. Ask a question aloud. Expect a spoken answer and captions on screen that match it.
-3. Tap one of the suggested questions: expect its answer without speaking.
-4. Ask it to take you to another site: expect the compass view for that site.
-5. Ask to leave an echo: expect the echo recorder with a prompt.
-6. Talk over the voice: it stops and listens.
-7. Go **Back**: the voice stops at once and the sound bed returns.
-8. Deny the microphone and tap **Talk**: expect a clear message, not a frozen screen.
-9. Lock the phone mid-conversation and unlock: note what happens. The session may end; it must not leave sound playing with no way to stop it.
-10. Start Talk on phones A and B at the same site: both work.
-11. At the Cathedral there is no Talk button.
+2. Just speak: ask a question aloud without touching the phone. Expect a spoken answer and captions on screen that match it. Ask a second one the same way.
+3. While it speaks, the lamp says "Tap to interrupt". Tap it and speak: the place stops and listens.
+4. Hold the lamp, speak, let go: the question ends when the finger leaves.
+5. Tap **Type instead**, type a question, tap **Ask**: expect a spoken answer and both lines in the captions. The keyboard does not cover the field.
+6. Ask it to take you to another site: expect the compass for that site after its sentence.
+7. Ask to leave an echo: expect the echo recorder with a prompt. Ask to catch a colour: expect the button **Catch a colour**, and after the catch the talk goes on.
+8. Tap **End conversation**: the voice stops at once, the sound bed returns, and the lamp button says "Now light your lamp of 1884".
+9. On the first screen tap **Tap to talk**: the city itself answers. Ask it where to go: expect the compass for that place. This needs the API of the branch `cristea/city-voice` to be deployed; before that, questions to tap appear.
+10. Deny the microphone and tap **Tap to talk**: expect a clear message and questions to tap, not a frozen screen.
+11. Lock the phone mid-conversation and unlock: note what happens. The session may end; it must not leave sound playing with no way to stop it.
+12. Start Talk on phones A and B at the same site: both work.
+13. At the Cathedral there is no Talk button.
 
 ### N. Catch a colour
 
 1. At Bastion tap **Catch a colour**. Allow the camera.
    - Expect: the **rear** camera, live, with "Point at a colour and hold still" and "Only the colour leaves your phone, never the picture."
 2. Point at a strongly coloured object and hold still for 2 seconds.
-   - Expect: "Hold still", then a tone and "Colour caught", then "Your colour is in the Theresia Bastion window. N of 48."
+   - Expect: "Hold still", then a tone, the colour flies into the window at the top right, then "Your colour is in the Theresia Bastion window. N of 48."
 3. Move the phone while holding: the hold resets and nothing is caught.
 4. Point at something grey or dark: nothing is caught.
 5. Tap **Say why**: the echo recorder opens with "Why this colour?".
 6. Airplane Mode on, catch a colour.
    - Expect: "Saved on this phone. It sends when you are back online." Turn the network back on: it sends by itself and the count goes up.
 7. Catch colours quickly until refused: expect "You have given this window enough colours for now. Try another site."
-8. Deny the camera: expect the "LAMPA needs the camera to read a colour…" text.
+8. Deny the camera: expect "The camera is not allowed. Tap the old photograph to choose a colour from it." Tap a spot, then **Catch it**: the colour flies into the window. **Try the camera again** asks once more.
 9. Switch to another app and back: the camera picture returns, not a black box.
 10. Open `<app>/?mode=remote` and catch a colour: expect "Your colour is in the Gallery window."
 
@@ -313,7 +320,7 @@ Same phones and laptop as Part 1. Use `?demo=1` links for everything except test
 
 ### P. Raise a lamp
 
-1. At Unirii tap **Raise a lamp**. Allow motion if iOS asks.
+1. At Unirii tap **Light a lamp of 1884**. Allow motion if iOS asks.
 2. Raise the phone above your head for about 2 seconds.
    - Expect: the screen turns to the lamp light and "Your lamp is lit." There is no vibration on iPhone; the light is the only signal.
 3. Hold it up for 30 seconds: the screen does not dim or lock.
@@ -321,7 +328,8 @@ Same phones and laptop as Part 1. Use `?demo=1` links for everything except test
 5. Phone B raises a lamp at the same site: phone A shows "You and 1 other person are lighting Piața Unirii now."
 6. The counter "… / 731 lamps lit today" goes up, on the phone and on `/screen`.
 7. Deny motion: expect "This phone cannot tell when it is raised. Tap to light the lamp." and the tap works.
-8. The Cathedral has no lamp button.
+8. Lower the lamp and go back: the button says "You lit a lamp of 1884".
+9. The Cathedral has no lamp button.
 
 ### Q. Dialogue of the Bells
 
@@ -352,8 +360,8 @@ Two iPhones at Unirii, no headphones.
 ### S. The memorial
 
 1. Open the Cathedral link.
-   - Expect: "A place of remembrance for December 1989.", testimonies, a candle. No Talk, colours, lamp or echo. The sound is quiet.
-2. Play a testimony: narration starts, the label "Read by a narrator. AI voice." and the source are shown. Pause and resume work.
+   - Expect: a photograph from December 1989, "A place of remembrance for December 1989.", a candle, and the buttons Testimonies, Historical photos and Next site. No Talk, colours, lamp or echo. The sound is quiet.
+2. Open **Testimonies** and play one: narration starts, the label "Read by a narrator. AI voice." and the source are shown. Pause and resume work.
 3. Start a second testimony: the first one stops.
 4. Hold the phone still for the time shown (5 seconds in demo mode).
    - Expect: "Your candle is lit." and a candle on `/screen` at the Cathedral.
@@ -364,26 +372,33 @@ Two iPhones at Unirii, no headphones.
 ### T. Between sites, in demo mode
 
 1. From any site tap **Next site**.
-   - Expect: a suggested site with its distance, walking minutes and a direction, and a beacon sound.
-2. Open the list: five sites, the current one marked "You are here", one marked as suggested. No bridges.
-3. Pick the Cathedral: expect "A place of remembrance. Listening and candles only."
-4. **Open in Maps** offers Apple Maps and Google Maps, and each opens with the right destination.
-5. Return from Maps to Safari: the compass view is still there. If the sound stopped, "Tap to listen again" brings it back.
-6. Add `&heading=90` to a demo link: the direction words change accordingly.
-7. After waking all five sites: "You have woken every site today. This one is fading."
+   - Expect: a suggested site with its distance and direction, the old compass, and a beacon sound.
+2. Turn on the spot with the phone flat: the ring of the compass turns, and the arrow keeps pointing at the place.
+3. Tap **Other places**: five sites, the current one marked "You are here", one marked as suggested, then the three bridges.
+4. Use the arrows beside the name to go through all places. Pick the Cathedral: expect "A place of remembrance. Listening and candles only."
+5. **Open in Maps** offers Apple Maps and Google Maps, and each opens with the right destination.
+6. Return from Maps to Safari: the compass view is still there. If the sound stopped, "Tap to listen again" brings it back.
+7. Add `&heading=90` to a demo link: the compass turns accordingly.
+8. Leave the phone untouched for 10 seconds: the screen dims. The first tap only brings the light back.
+9. After waking all five sites: "You have woken every site today. This one is fading."
 
 ### U. On site, with real GPS (not possible from a desk)
 
 Use links without `?demo=1`. These are the only tests that need walking.
 
-1. Standing at a site, open `<app>/`: the phone arrives by itself within about 60 m.
-2. Scan the site's QR code from 100 m away: the site opens at once, then closes after the first good GPS fix. This is expected.
-3. Walk from one site towards another with the compass view open.
-   - Expect: the arrow turns with the phone, the beacon sounds from the right side in headphones and gets brighter as you approach, the distance counts down, and the next site opens on arrival.
-4. Hold the phone flat and turn on the spot: the arrow follows without jumping.
+1. Standing at a site, open `<app>/` and tap **Wake the city**: the place opens by itself within about 60 m, with the chime.
+2. Tap the wordmark LAMPA: the first screen says "You are at…" with a button that opens the place again. It does not jump back by itself.
+3. Walk from one site towards another with the compass open.
+   - Expect: the arrow stays on the building, the beacon sounds from the right side in headphones and gets brighter as you approach, the distance counts down, and the next site opens on arrival.
+4. Arrive at a place during a talk, a recording or with a sheet open: nothing is interrupted. A line says "You are at…", and the place opens when you have finished.
 5. Walk with the phone locked in a pocket for a minute, then unlock: position and sound recover. The Join screen warns that they stop in the background.
-6. Walk out of a site: the site view closes after about 85 m.
-7. Indoors or between tall buildings: a poor GPS fix does not throw you out of a site.
+6. Walk out of a site: about 85 m away, after some 12 seconds, it closes, and the first screen says "You left…". Its photograph stays on the map.
+7. Scan a site's QR code from 100 m away: the site opens at once and stays open.
+8. Indoors or between tall buildings: a poor GPS fix does not throw you out of a site. After 15 seconds without a good fix, **I am here now** appears at a chosen place and in the compass.
+9. Walk to a bridge: it opens by itself, and the water is heard.
+10. **AR through the years**, in front of the Opera in Piața Victoriei: allow the camera and motion, point the phone until the old theatre meets the building, tap **Put it here**.
+    - Expect: turning the phone left and right, the photograph stays on the building. Tap 1880, 1905, 1920 and **Today**. **Smaller** and **Larger** fit it to the distance.
+    - Note: whether the photograph drifts, jumps, or runs the wrong way, and the iPhone model.
 
 ### V. The finale
 
