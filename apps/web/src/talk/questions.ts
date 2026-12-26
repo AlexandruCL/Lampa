@@ -3,7 +3,8 @@ import { API_URL } from "../api/client";
 import { type Clips, clips } from "../audio/clips";
 import { siteSound } from "../audio/siteSound";
 
-export type Question = { id: string; q: string; a: string; file: string | null };
+/** `lang` is set when the text is in the page's language and not in the voice's. */
+export type Question = { id: string; q: string; a: string; file: string | null; lang?: AgentLang };
 
 /** The site's tap-to-ask questions in file order, each string in `lang` else English; entries with no text are left out. */
 export function questionsFor(siteId: string, lang: AgentLang, c: Clips = clips): Question[] {

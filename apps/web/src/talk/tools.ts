@@ -1,11 +1,14 @@
 import { colourName } from "@lampa/shared";
 import type { ArchiveImage } from "../audio/clips";
+import type { LatLng } from "../geo/geo";
 import { suggestNext } from "../nav/score";
 import { visitedSites } from "../nav/visited";
 import { SITES, type PhoneSite } from "../sites/sites";
 
 export const LIGHT_OK = "ok";
 export const LIGHT_UNKNOWN = "unknown colour";
+/** The city's answer to a tool that needs a place under the visitor's feet. */
+export const ONLY_AT_A_PLACE = "not possible here: the visitor must first walk to a place";
 export const LENS_CLOSED = "the visitor closed the lens";
 
 /** The agent's `set_light` call as a tint (DESIGN 5.2: at most 25 % alpha), or null if the parameters are not valid. */
@@ -41,12 +44,12 @@ export function parsePrompt(params: unknown): string | undefined {
   return typeof p === "string" && p.trim() ? p.trim() : undefined;
 }
 
-/** `suggest_next_site()`: ranked from where the visitor stands, this site, with no glow (Patrick, hour 24). */
-export function nextSiteFrom(site: PhoneSite): PhoneSite | null {
+/** `suggest_next_site()`: ranked from where the visitor stands, this site, with no glow (Patrick, hour 24). From the city, `at` is their position when it is known. */
+export function nextSiteFrom(site: PhoneSite, at: LatLng = site): PhoneSite | null {
   return (
     suggestNext({
       sites: SITES.filter((s) => s.id !== site.id),
-      position: { lat: site.lat, lng: site.lng },
+      position: { lat: at.lat, lng: at.lng },
       glow: null,
       visited: visitedSites(),
     }).suggestion?.site ?? null

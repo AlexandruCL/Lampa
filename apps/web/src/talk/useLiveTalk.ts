@@ -5,7 +5,8 @@ import { api } from "../api/client";
 import { duck } from "../audio/bus";
 import { playClip, stopClip, type ClipEnd } from "../audio/clip";
 import { clips } from "../audio/clips";
-import type { PhoneSite } from "../sites/sites";
+import type { LatLng } from "../geo/geo";
+import { isCity, type PhoneSite } from "../sites/sites";
 import { shownImage } from "./Archive";
 import type { Line } from "./Captions";
 import { TALK_CONNECT_MS, step, type TalkEvent, type TalkMode, type TalkStep } from "./machine";
@@ -22,6 +23,7 @@ import {
   nextSiteLine,
   NO_NEXT_SITE,
   NO_SUCH_IMAGE,
+  ONLY_AT_A_PLACE,
   parseLight,
   parsePrompt,
   shouldEnd,
@@ -30,6 +32,9 @@ import {
 
 /** Where Talk hands the visitor on after a tool: the Echo recorder or Between sites (DESIGN 7.3). */
 export type HandOffs = { onEcho?: (prompt?: string) => void; onNextSite?: (siteId: string) => void };
+
+/** The archive images a voice can show: a place its own, the city every one. */
+const archiveOf = (site: PhoneSite) => (isCity(site) ? Object.values(clips.sites).flatMap((s) => s.archive ?? []) : (clips.sites[site.id]?.archive ?? []));
 
 let clipTurn = 0;
 
@@ -47,7 +52,9 @@ export function playDuckedClip(file: string, inTap = false): Promise<ClipEnd> {
 }
 
 /** The live session of the Talk screen. Must be called inside a `ConversationProvider`. */
-export function useLiveTalk(site: PhoneSite, lang: AgentLang, mic: Promise<"granted" | "denied">, handOffs: HandOffs = {}) {
+export function useLiveTalk(site: PhoneSite, lang: AgentLang, mic: Promise<"granted" | "denied">, handOffs: HandOffs = {}, here?: LatLng | null) {
+  const hereRef = useRef(here);
+  hereRef.current = here;
   const conversation = useConversation();
   const conv = useRef(conversation);
   conv.current = conversation;
@@ -135,24 +142,27 @@ export function useLiveTalk(site: PhoneSite, lang: AgentLang, mic: Promise<"gran
             return LIGHT_OK;
           },
           start_colour_catch: () =>
-            new Promise<string>((resolve) => {
-              catchResolve.current?.(LENS_CLOSED);
-              catchResolve.current = resolve;
-              setCatchWaiting(true);
-            }),
+            isCity(site)
+              ? ONLY_AT_A_PLACE
+              : new Promise<string>((resolve) => {
+                  catchResolve.current?.(LENS_CLOSED);
+                  catchResolve.current = resolve;
+                  setCatchWaiting(true);
+                }),
           show_archive_image: (params: unknown) => {
-            const image = findImage(clips.sites[site.id]?.archive ?? [], params);
+            const image = findImage(archiveOf(site), params);
             if (!image) return NO_SUCH_IMAGE;
             setLines((ls) => [...ls, { key: `image-${ls.length}`, role: "image", image: shownImage(image, lang) }]);
             return IMAGE_SHOWN;
           },
           start_echo_recording: (params: unknown) => {
+            if (isCity(site)) return ONLY_AT_A_PLACE;
             const prompt = parsePrompt(params);
             startHandOff(() => hand.current.onEcho?.(prompt));
             return ECHO_OPENED;
           },
           suggest_next_site: async () => {
-            const next = nextSiteFrom(site);
+            const next = nextSiteFrom(site, hereRef.current ?? site);
             if (!next) return NO_NEXT_SITE;
             startHandOff(() => hand.current.onNextSite?.(next.id));
             const hint = await Promise.race([

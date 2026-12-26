@@ -16,3 +16,7 @@ export const PLACES: PhoneSite[] = [...SITES, ...BRIDGES];
 export function findSite(id: string): PhoneSite | undefined {
   return PLACES.find((s) => s.id === id);
 }
+
+/** The city as a voice of its own, on the first screen. It is not a place: it has no fence, window or lamp. */
+export const CITY: PhoneSite = { id: "city", name: "Timișoara", lat: 45.7555, lng: 21.2335, is_memorial: false, lamp: false };
+export const isCity = (site: PhoneSite): boolean => site.id === CITY.id;

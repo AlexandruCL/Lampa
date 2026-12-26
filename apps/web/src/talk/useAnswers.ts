@@ -41,7 +41,7 @@ export function useAnswers(lang: AgentLang, onAnswer?: (q: Question) => void) {
       setFailed(end === "failed");
     };
     // no file: speak inside the tap, iOS wants a gesture for the browser voice
-    const voice = () => void speak(q.a, lang).then(done);
+    const voice = () => void speak(q.a, q.lang ?? lang).then(done);
     if (!q.file) return voice();
     void playDuckedClip(q.file, true).then((end) => (end === "failed" && turn.current === t ? voice() : done(end)));
   };
