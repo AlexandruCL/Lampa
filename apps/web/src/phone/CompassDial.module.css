@@ -1,0 +1,11 @@
+.dial { display: block; width: 188px; height: 188px; overflow: visible; }
+.dial g { transform-origin: 0 0; }
+.rim { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; }
+.inner { fill: none; stroke: var(--line); stroke-width: 1; }
+.tick { stroke: var(--line-strong); stroke-width: 1.5; }
+.point, .north { fill: var(--text-2); font: 600 21px var(--font-display); text-anchor: middle; }
+.north { fill: var(--lamp); }
+.arrow, .mark { fill: var(--lamp); }
+.weak .arrow, .weak .mark { opacity: 0.4; }
+@media (max-width: 380px) { .dial { width: 160px; height: 160px; } }
+@media (max-height: 720px) { .dial { width: 156px; height: 156px; } }
