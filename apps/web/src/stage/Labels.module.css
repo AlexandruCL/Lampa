@@ -1,0 +1,28 @@
+.labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  height: 34px;
+  padding: 0 9px;
+  border: var(--border-divider) solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 1.0625rem/1 var(--font-display);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+}
+.on { visibility: visible; opacity: 1; transition: opacity var(--dur-base) var(--ease-out); }
+/* the finger has a little more room than the eye sees */
+.label::after { content: ""; position: absolute; inset: -5px 0; }
+.small { font-size: 0.9375rem; color: var(--text-2); }
+.label:active { background: var(--surface-2); }
+/* a phone inside a browser: smaller names stay nearer to their cards */
+@media (max-height: 780px) and (max-width: 899px) {
+  .label { height: 30px; padding: 0 7px; font-size: 0.9375rem; }
+  .small { font-size: 0.875rem; }
+}
