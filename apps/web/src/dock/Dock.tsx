@@ -34,6 +34,7 @@ export function Dock({ children, tall, label, inert }: { children: ReactNode; /*
 
 /** The name of the place, between the places before and after it. */
 export function DockHead({ name, onPrev, onNext, prevLabel, nextLabel }: { name: string; onPrev?: () => void; onNext?: () => void; prevLabel?: string; nextLabel?: string }) {
+  if (!onPrev && !onNext) return <h1 className={`${styles.name} ${styles.alone}`}>{name}</h1>;
   return (
     <div className={styles.head}>
       {onPrev ? <Button variant="icon" icon="back" aria-label={prevLabel ?? t("back")} onClick={onPrev} /> : <span className={styles.edge} />}
