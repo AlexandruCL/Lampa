@@ -30,7 +30,7 @@ export const LANGUAGE_NAMES: Record<AgentLang, string> = {
 type PersonaSite = { name: Text; persona: PersonaContent; facts: z.infer<typeof Fact>[] };
 
 // An empty string counts as missing, so `||` and not `??`.
-const pick = (t: Text | undefined, lang: AgentLang) => t?.[lang] || t?.en || "";
+export const pick = (t: Text | undefined, lang: AgentLang) => t?.[lang] || t?.en || "";
 
 export function renderPersonaPrompt(site: PersonaSite, lang: AgentLang): string {
   const { persona } = site;
@@ -55,6 +55,12 @@ export function renderPersonaPrompt(site: PersonaSite, lang: AgentLang): string 
   ].join("\n");
 }
 
+type Complete = PersonaContent & Required<Pick<PersonaContent, "name" | "voice" | "traits" | "first_message" | "cathedral_line">>;
+
+/** A persona speaks only when every field the prompt needs is written. */
+export const isComplete = (p: PersonaContent | undefined): p is Complete =>
+  !!(p?.name?.en && p.voice && p.traits && p.first_message?.en && p.cathedral_line?.en);
+
 export function makeGetPersona(db: Db) {
   return async (siteId: string, lang: AgentLang): Promise<Persona | null> => {
     const { rows } = await db.query(
@@ -66,9 +72,7 @@ export function makeGetPersona(db: Db) {
     const parsed = PersonaContent.safeParse(row.persona);
     if (!parsed.success) return null;
     const persona = parsed.data;
-    if (!persona.name?.en || !persona.voice || !persona.traits || !persona.first_message?.en || !persona.cathedral_line?.en) {
-      return null;
-    }
+    if (!isComplete(persona)) return null;
     const facts = Array.isArray(row.facts) ? row.facts.flatMap((f: unknown) => Fact.safeParse(f).data ?? []) : [];
     return {
       prompt: renderPersonaPrompt({ name: row.name, persona, facts }, lang),
