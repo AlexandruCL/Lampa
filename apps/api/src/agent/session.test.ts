@@ -96,6 +96,26 @@ describe("GET /agent/session answers", () => {
     });
   });
 
+  it("the city answers with its own persona and never asks for a place's", async () => {
+    const getPersona = vi.fn(async () => null);
+    const getCityPersona = vi.fn(async () => ({ prompt: "city prompt", firstMessage: "Good evening", voiceId: "v" }));
+    const res = await (await start({ fetch: upstreamOk(), getPersona, getCityPersona }))("?site=city&lang=ro");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.overrides).toEqual({ agent: { prompt: { prompt: "city prompt" }, firstMessage: "Good evening", language: "ro" }, tts: { voiceId: "v" } });
+    expect(body.dynamicVariables.site_id).toBe("city");
+    expect(getCityPersona).toHaveBeenCalledWith("ro");
+    expect(getPersona).not.toHaveBeenCalled();
+  });
+
+  it("the city without a persona answers 503 and makes no upstream call", async () => {
+    for (const getCityPersona of [undefined, async () => null, async () => Promise.reject(new Error("db down"))]) {
+      const upstream = upstreamOk();
+      await expectUnavailable(await (await start({ fetch: upstream, getCityPersona }))("?site=city"));
+      expect(upstream).not.toHaveBeenCalled();
+    }
+  });
+
   it("the upstream call carries the agent id and the xi-api-key header", async () => {
     const upstream = upstreamOk();
     await (await start({ fetch: upstream }))("?site=unirii");

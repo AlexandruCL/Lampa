@@ -2,11 +2,13 @@ import { AgentLang, AgentSession } from "@lampa/shared";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { requireVisitor } from "../auth/session.js";
+import { CITY_ID } from "./city.js";
 
 export type Persona = { prompt: string; firstMessage: string; voiceId: string };
 export type SiteStats = { glow: number; coloursToday: number; lampsToday: number };
 export type AgentDeps = {
   getPersona?: (siteId: string, lang: AgentLang) => Promise<Persona | null>;
+  getCityPersona?: (lang: AgentLang) => Promise<Persona | null>;
   getSiteStats?: (siteId: string) => Promise<SiteStats>;
   fetch?: typeof fetch; // the ElevenLabs call; tests pass a fake
 };
@@ -60,12 +62,23 @@ export function createAgentRouter(deps: AgentDeps = {}): Router {
       res.status(404).json({ error: "no_persona" });
       return;
     }
-    if (!PERSONA_SITE_IDS.includes(site)) {
+    const city = site === CITY_ID;
+    if (!city && !PERSONA_SITE_IDS.includes(site)) {
       res.status(404).json({ error: "unknown_site" });
       return;
     }
     const parsedLang = AgentLang.safeParse(req.query.lang);
     const lang: AgentLang = parsedLang.success ? parsedLang.data : "en";
+
+    let cityPersona: Persona | null = null;
+    if (city) {
+      cityPersona = (await deps.getCityPersona?.(lang).catch(() => null)) ?? null;
+      // without its own prompt the shared agent would answer as nobody, so the phone falls back to tapped questions
+      if (!cityPersona) {
+        res.status(503).json({ error: "agent_unavailable" });
+        return;
+      }
+    }
 
     const url = await signedUrl(deps.fetch ?? fetch);
     if (!url) {
@@ -75,7 +88,7 @@ export function createAgentRouter(deps: AgentDeps = {}): Router {
 
     let session: AgentSession;
     try {
-      const persona = deps.getPersona ? await deps.getPersona(site, lang) : null;
+      const persona = city ? cityPersona : deps.getPersona ? await deps.getPersona(site, lang) : null;
       const stats = (await deps.getSiteStats?.(site).catch(() => undefined)) ?? { glow: 0, coloursToday: 0, lampsToday: 0 };
       session = AgentSession.parse({
         signedUrl: url,
