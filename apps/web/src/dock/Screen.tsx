@@ -22,20 +22,27 @@ export function Screen({ stage, demo, onHome, end, dim, children }: Props) {
   return (
     <div className={`${styles.screen} ${dim ? styles.dim : ""}`}>
       <div className={styles.stage}>{stage}</div>
-      <header className={styles.bar}>
-        {onHome ? (
-          <button type="button" className={styles.mark} aria-label={t("bar.home")} onClick={onHome}>
-            LAMPA
-          </button>
-        ) : (
-          <span className={styles.mark}>LAMPA</span>
-        )}
-        <span className={styles.gap} />
-        {demo && <DemoBadge />}
-        {end}
-      </header>
+      <Bar demo={demo} onHome={onHome} end={end} />
       {children}
     </div>
+  );
+}
+
+/** The wordmark over a stage or a camera, and what stands at its right. */
+export function Bar({ demo, onHome, end }: Pick<Props, "demo" | "onHome" | "end">) {
+  return (
+    <header className={styles.bar}>
+      {onHome ? (
+        <button type="button" className={styles.mark} aria-label={t("bar.home")} onClick={onHome}>
+          LAMPA
+        </button>
+      ) : (
+        <span className={styles.mark}>LAMPA</span>
+      )}
+      <span className={styles.gap} />
+      {demo && <DemoBadge />}
+      {end}
+    </header>
   );
 }
 

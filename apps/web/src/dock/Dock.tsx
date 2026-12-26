@@ -10,9 +10,10 @@ export function Dock({ children, tall, label, inert }: { children: ReactNode; /*
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const key = {};
     const measure = () => {
       const { left, top, width, height } = el.getBoundingClientRect();
-      setDockRect({ left, top, width, height });
+      setDockRect(key, { left, top, width, height });
     };
     measure();
     const seen = new ResizeObserver(measure);
@@ -21,7 +22,7 @@ export function Dock({ children, tall, label, inert }: { children: ReactNode; /*
     return () => {
       seen.disconnect();
       window.removeEventListener("resize", measure);
-      setDockRect(null);
+      setDockRect(key, null);
     };
   }, []);
   return (

@@ -1,12 +1,19 @@
 /** Where the dock stands on the screen, so that the stage behind it can keep its subject in the free part. */
 export type DockRect = { left: number; top: number; width: number; height: number };
 
+/** Every dock on the page, oldest first: a view opened over another one, such as the lens over a talk, brings its own. */
+const docks = new Map<object, DockRect>();
 let rect: DockRect | null = null;
 const listeners = new Set<() => void>();
 
+/** The dock on top. */
 export const getDockRect = (): DockRect | null => rect;
 
-export function setDockRect(next: DockRect | null): void {
+/** Each dock reports itself under its own key, and null when it closes: the one below it counts again. */
+export function setDockRect(key: object, own: DockRect | null): void {
+  if (own) docks.set(key, own);
+  else docks.delete(key);
+  const next = [...docks.values()].at(-1) ?? null;
   if (rect && next && rect.left === next.left && rect.top === next.top && rect.width === next.width && rect.height === next.height) return;
   rect = next;
   listeners.forEach((f) => f());

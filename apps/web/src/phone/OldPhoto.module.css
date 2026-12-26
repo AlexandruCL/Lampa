@@ -1,0 +1,9 @@
+.area { position: absolute; container-type: size; display: grid; place-items: center; padding-top: env(safe-area-inset-top, 0px); }
+.frame { padding: 10px; border: var(--border-divider) solid var(--card-edge); border-radius: 6px; background: var(--card); line-height: 0; cursor: crosshair; }
+.frame:disabled { cursor: default; }
+.photo {
+  display: block;
+  width: min(calc(100cqw - 34px), calc((100cqh - 40px) * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  background: var(--card-edge);
+}
