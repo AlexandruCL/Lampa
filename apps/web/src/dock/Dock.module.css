@@ -97,14 +97,16 @@
   .item { font-size: 0.8125rem; }
 }
 
-/* short screens, such as a phone inside a browser: the photograph keeps its room */
+/* one question on a phone, the next with the arrow: the photograph keeps its room */
+@media (max-height: 940px) and (max-width: 899px) { .question + .question { display: none; } }
+
+/* short screens, such as a phone inside a browser */
 @media (max-height: 720px) and (max-width: 899px) {
   .dock { padding-top: 10px; }
   .name { font-size: 1.5625rem; }
   .log { min-height: 0; max-height: 78px; margin-top: 2px; }
   .log p { font-size: 1rem; line-height: 1.5; }
   .questions { margin-top: var(--space-xs); }
-  .question + .question { display: none; }
   .controls { grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr); align-items: center; gap: var(--space-2xs); margin-top: var(--space-xs); }
   .side { min-height: 60px; padding: 4px 2px; gap: 3px; font-size: 0.875rem; }
   .side svg { width: 22px; height: 22px; }

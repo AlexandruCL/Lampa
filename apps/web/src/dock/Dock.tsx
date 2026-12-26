@@ -5,7 +5,7 @@ import styles from "./Dock.module.css";
 import { setDockRect } from "./dockRect";
 
 /** The dock: what a place says and everything that can be done there, always at the thumb. */
-export function Dock({ children, tall, label }: { children: ReactNode; /** Up to the bar, for a view with more to show. */ tall?: boolean; label?: string }) {
+export function Dock({ children, tall, label, inert }: { children: ReactNode; /** Up to the bar, for a view with more to show. */ tall?: boolean; label?: string; /** Under a light that covers the screen. */ inert?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -25,7 +25,7 @@ export function Dock({ children, tall, label }: { children: ReactNode; /** Up to
     };
   }, []);
   return (
-    <main ref={ref} className={`${styles.dock} ${tall ? styles.tall : ""}`} aria-label={label}>
+    <main ref={ref} className={`${styles.dock} ${tall ? styles.tall : ""}`} aria-label={label} inert={inert}>
       {children}
     </main>
   );
@@ -99,7 +99,7 @@ export function DockTray({ items }: { items: TrayItem[] }) {
 export const shownQuestions = <Q,>(questions: readonly Q[], from: number): Q[] =>
   questions.length < 2 ? [...questions] : [questions[from % questions.length]!, questions[(from + 1) % questions.length]!];
 
-/** Questions to tap: one on a short phone, two on a taller one. The arrow brings the next, so nothing has to be swiped. */
+/** Questions to tap: one on a phone, two where there is room. The arrow brings the next, so nothing has to be swiped. */
 export function DockQuestions({ questions, playing, onTap }: { questions: readonly { id: string; q: string }[]; playing: string | null; onTap: (id: string) => void }) {
   const [from, setFrom] = useState(0);
   if (questions.length === 0) return null;
