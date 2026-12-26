@@ -3,14 +3,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { harmonyChord, preloadBells, ringBell } from "../bells/bellSound";
 import { createFlickDetector } from "../bells/flick";
 import { postRing } from "../bells/ring";
-import { Button } from "../components";
+import { Button, Icon } from "../components";
+import { Dock, DockHead } from "../dock/Dock";
+import { Screen } from "../dock/Screen";
 import { siteName, t } from "../i18n/t";
 import type { CompassStatus } from "../sensors/primer";
 import { useRotationRate } from "../sensors/useRotationRate";
 import type { PhoneSite } from "../sites/sites";
 import { getClockOffset } from "../time/clockOffset";
 import styles from "./Bells.module.css";
-import { TopBar } from "./TopBar";
+import { PlaceStage } from "./PlaceStage";
 
 const HARMONY_LINE_MS = 6000; // about as long as the peal is heard
 
@@ -81,47 +83,47 @@ export function Bells({ site, demo, motion, bell, harmony, onBack }: Props) {
   }, [harmony]);
 
   return (
-    <div className={styles.view}>
-      <TopBar siteName={name} onBack={onBack} demo={demo} />
+    <Screen demo={demo} stage={<PlaceStage site={site} />}>
       {together > 0 && <div key={together} className={styles.glow} aria-hidden="true" />}
-      <div className={styles.body}>
+      <Dock tall label={t("site.bells")}>
         {tower ? (
-          <>
+          <div className={styles.body}>
             {/* The harmony takes the title, the largest text on the screen. */}
-            <h1 className={styles.title} aria-live="polite">
-              {chord ? t("bells.harmony") : t(`bells.${tower}`)}
-            </h1>
+            <div aria-live="polite">
+              <DockHead name={chord ? t("bells.harmony") : t(`bells.${tower}`)} />
+            </div>
             <button type="button" className={styles.bell} onClick={ring} aria-label={t("bells.ring")}>
               {answered > 0 && <span key={`a${answered}`} className={styles.answer} aria-hidden="true" />}
               <span key={struck} className={struck > 0 ? styles.struck : undefined} aria-hidden="true" />
+              <Icon name="bell" size={72} />
             </button>
             <p className={styles.line} role="status">
               {chord || motion === null ? "" : motion === "granted" ? t("bells.flick") : t("bells.tap")}
             </p>
-          </>
+          </div>
         ) : (
-          <>
-            <h1 className={styles.title}>{t("bells.pick")}</h1>
-            <p className={styles.line}>{t("bells.pick_hint")}</p>
+          <div className={styles.body}>
+            <DockHead name={t("bells.pick")} />
+            <p className={styles.hint}>{t("bells.pick_hint")}</p>
             <Button variant="primary" size="l" block onClick={() => setTower("catholic")}>
               {t("bells.catholic")}
             </Button>
             <Button variant="primary" size="l" block onClick={() => setTower("serbian")}>
               {t("bells.serbian")}
             </Button>
-          </>
+          </div>
         )}
-      </div>
-      <div className={styles.bottom}>
-        {tower && (
-          <Button variant="quiet" onClick={() => setTower(null)}>
-            {t("bells.change")}
+        <div className={styles.bottom}>
+          {tower && (
+            <Button variant="secondary" size="l" block onClick={() => setTower(null)}>
+              {t("bells.change")}
+            </Button>
+          )}
+          <Button variant="quiet" block onClick={onBack}>
+            {t("back_to", { name })}
           </Button>
-        )}
-        <Button variant="secondary" size="l" block onClick={onBack}>
-          {t("back_to", { name })}
-        </Button>
-      </div>
-    </div>
+        </div>
+      </Dock>
+    </Screen>
   );
 }

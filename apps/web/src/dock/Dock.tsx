@@ -60,7 +60,7 @@ export function DockLog({ you, children, quiet, live }: { you?: string | null; c
 /** The lamp in the middle, one named action at each side of it. */
 export function DockControls({ left, children, right }: { left?: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
-    <div className={styles.controls}>
+    <div className={`${styles.controls} ${left || right ? "" : styles.alone}`}>
       {left || <span />}
       {children}
       {right || <span />}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ThroughYears } from "../ar/ThroughYears";
 import { caughtClink, readingTone, windowChord } from "../audio/note";
@@ -25,10 +25,6 @@ import { readDemo } from "../sensors/demo";
 import { requestCompass, type CompassStatus, type PrimerResult } from "../sensors/primer";
 import { useGeolocation } from "../sensors/useGeolocation";
 import { isBridge, type PhoneSite } from "../sites/sites";
-import { CardStage } from "../stage/Card";
-import { MapStage } from "../stage/MapStage";
-import type { CardFace } from "../stage/table";
-import { YearPicker } from "../stage/YearPicker";
 import { visitorLang } from "../talk/lang";
 import { questionsFor, type Question } from "../talk/questions";
 import { askForMic, Talk } from "../talk/Talk";
@@ -43,7 +39,8 @@ import { GlowMark } from "./GlowMark";
 import { hasYears, lampAt, listensToRiver, mainOf, offersOf, type Main, type Offer } from "./offers";
 import { PaintLight } from "./PaintLight";
 import { applyPane, emptyWindow } from "./panes";
-import { firstPhoto, stagePhotos, yearLabels } from "./photos";
+import { firstPhoto, stagePhotos } from "./photos";
+import { PlaceStage } from "./PlaceStage";
 import { RoseWindow } from "./RoseWindow";
 import styles from "./SiteView.module.css";
 import { useSiteGlow } from "./useSiteGlow";
@@ -100,9 +97,6 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
 
   const photos = stagePhotos(site.id, bridge);
   const [photo, setPhoto] = useState(() => firstPhoto(site.id));
-  const face = photos[photo];
-  const faces = useMemo(() => new Map<string, CardFace>(face ? [[site.id, face]] : []), [site.id, face?.url]); // eslint-disable-line react-hooks/exhaustive-deps
-  const glowHere = useMemo(() => (glow === null ? null : { [site.id]: glow }), [site.id, glow]);
 
   const [lang] = useState(() => visitorLang(navigator.language));
   const [questions] = useState(() => questionsFor(site.id, lang));
@@ -247,20 +241,7 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
       demo={demo}
       onHome={() => home(false)}
       end={talking && lamp && <LampPill lamps={live.lamps} connected={connected} />}
-      stage={
-        <>
-          <MapStage
-            at={site.id}
-            site={site}
-            faces={faces}
-            glow={glowHere}
-            lamps={live.lamps?.litToday ?? 0}
-            years={photos.length > 1}
-            fallback={<CardStage site={site} photo={photos[photo]} years={photos.length > 1} />}
-          />
-          <YearPicker labels={yearLabels(photos)} value={photo} onPick={setPhoto} />
-        </>
-      }
+      stage={<PlaceStage site={site} photo={photo} onPhoto={setPhoto} glow={glow} lamps={live.lamps?.litToday ?? 0} />}
     >
       {!bridge && !talking && (
         <button type="button" className={styles.glass} aria-label={t("site.window")} onClick={() => setSheet("window")}>

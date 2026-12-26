@@ -108,7 +108,8 @@
   .log { min-height: 0; max-height: 78px; margin-top: 2px; }
   .log p { font-size: 1rem; line-height: 1.5; }
   .questions { margin-top: var(--space-xs); }
-  .controls { grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr); align-items: center; gap: var(--space-2xs); margin-top: var(--space-xs); }
+  .controls { grid-template-columns: minmax(0, 1fr) var(--lamp-width, 176px) minmax(0, 1fr); align-items: center; gap: var(--space-2xs); margin-top: var(--space-xs); }
+  .alone { --lamp-width: 264px; } /* nothing beside the lamp: its words have more room */
   .side { min-height: 60px; padding: 4px 2px; gap: 3px; font-size: 0.875rem; }
   .side svg { width: 22px; height: 22px; }
   .tray { gap: 6px; margin-top: 10px; }

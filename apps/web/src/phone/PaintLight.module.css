@@ -10,30 +10,20 @@
   .view { animation-name: openfade; }
   @keyframes openfade { from { opacity: 0; } to { opacity: 1; } }
 }
-.view > header { position: absolute; top: 0; left: 0; right: 0; z-index: 1; }
+.scene { position: absolute; inset: 0; }
 /* the canvas lies over the live video while painting, so the trail grows on screen */
 .media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .media[hidden] { display: none; }
 canvas.media { touch-action: none; } /* a finger drag paints, it does not scroll */
 /* shows where the light will start, before the canvas draws the real one */
 .dot { position: absolute; top: 50%; left: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: rgb(255 214 140); box-shadow: 0 0 12px 4px rgb(255 214 140 / 0.5); }
-.result { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--bg); }
-.panel {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-height: 60%;
-  overflow-y: auto;
-  padding: var(--space-xl) var(--space-l) calc(var(--space-l) + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(to top, var(--scrim) 70%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-s);
-}
-.lines { display: flex; flex-direction: column; align-items: center; gap: var(--space-s); text-align: center; padding-bottom: var(--space-s); }
+/* the finished picture stands whole above the dock */
+.result { position: absolute; container-type: size; display: grid; place-items: center; padding: env(safe-area-inset-top, 0px) var(--space-m) var(--space-s); background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); }
+.result img { max-width: 100cqw; max-height: 100cqh; border-radius: 6px; }
+.lines { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); text-align: center; }
 .lines:empty { display: none; }
-.line { margin: 0; font: var(--type-lead); color: var(--text); text-wrap: balance; }
-.meta { margin: 0; font: var(--type-meta); color: var(--text); }
+.line { margin: 0; font: var(--type-meta); color: var(--text); text-wrap: balance; }
+.meta { margin: 0; font: var(--type-meta); color: var(--text-2); text-wrap: balance; }
 .timer { display: flex; align-items: center; gap: var(--space-m); line-height: 0; }
-.timer .line { line-height: normal; }
+.timer .line { font: var(--type-lead); line-height: normal; }
+.actions { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-s); }
