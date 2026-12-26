@@ -1,12 +1,16 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { unlockAudio } from "../audio/context";
 import { Notice, RoundControl } from "../components";
-import { Dock, DockControls, DockHead, DockLog, DockNote, DockQuestions, DockTray, SideButton, type TrayItem } from "../dock/Dock";
-import { Screen } from "../dock/Screen";
+import { Dock, DockControls, DockHead, DockLog, DockNote, DockQuestions, DockTray, SideButton } from "../dock/Dock";
+import { BarButton, Screen } from "../dock/Screen";
+import { OwnFinale } from "../finale/PhoneFinale";
 import { haversineM } from "../geo/geo";
 import { MAX_ACCURACY_M, type Fix } from "../geo/geofence";
 import { siteName, t, type Key } from "../i18n/t";
+import { LampCall, lampMood } from "../lamp/LampCall";
 import { LampPill } from "../lamp/LampPill";
+import { LampsSheet } from "../lamp/LampsSheet";
 import { formatDistance } from "../nav/format";
 import { suggestNext } from "../nav/score";
 import { visitedSites } from "../nav/visited";
@@ -32,6 +36,7 @@ import { useCity } from "./useCity";
 type Props = { primer: PrimerResult; demo: boolean; remote: boolean; notice?: ReactNode };
 
 const NO_PANES = () => {};
+const LAMP_SITES = SITES.filter((s) => s.lamp);
 
 /** What a place still closed says of itself. */
 const closedLine = (site: PhoneSite): Key => (site.is_memorial ? "place.closed_memorial" : isBridge(site) ? "place.closed_bridge" : "place.closed");
@@ -56,10 +61,13 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
   const [walkTo, setWalkTo] = useState<string | undefined>();
   const [mic, setMic] = useState<Promise<"granted" | "denied"> | null>(null);
   const [typing, setTyping] = useState(false);
-  const [sheet, setSheet] = useState<"window" | null>(null);
+  const [sheet, setSheet] = useState<"window" | "lamps" | null>(null);
+  const [talked, setTalked] = useState(false);
+  const [moment, setMoment] = useState(false);
 
   const [faces] = useState(() => cityFaces(visitedSites()));
   const next = useMemo(() => suggestNext({ sites: SITES, position: here, glow: city.glow, visited: visitedSites() }).suggestion, [here, city.glow]);
+  const nextLamp = useMemo(() => suggestNext({ sites: LAMP_SITES, position: here, glow: city.glow, visited: visitedSites() }).suggestion, [here, city.glow]);
   const [lang] = useState(() => visitorLang(navigator.language));
   const questions = cityQuestions(lang, next);
   const [answered, setAnswered] = useState<Question | null>(null);
@@ -83,6 +91,7 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
   const talk = (withKeys: boolean) => {
     answers.stop();
     setMic(askForMic());
+    setTalked(true);
     setTyping(withKeys);
     setView("talk");
   };
@@ -152,9 +161,8 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
     );
   }
 
-  const tray: TrayItem[] = [{ id: "window", icon: "window", label: t("city.window"), onPress: () => setSheet("window") }];
   return (
-    <Screen demo={demo} stage={stage} end={end}>
+    <Screen demo={demo} stage={stage} end={<BarButton icon="window" label={t("city.window")} onClick={() => setSheet("window")} />}>
       <Dock label={t("city.title")}>
         {notice && !answered && <DockNote>{notice}</DockNote>}
         <DockHead name={t("city.title")} />
@@ -171,8 +179,29 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
         >
           <RoundControl dock state="idle" label={t("talk.tap")} onTap={() => talk(false)} />
         </DockControls>
-        <DockTray items={tray} />
+        <LampCall
+          lamps={city.lamps}
+          mood={lampMood(talked || answered !== null)}
+          onClick={() => {
+            answers.stop();
+            setSheet("lamps");
+          }}
+        />
       </Dock>
+      {sheet === "lamps" && (
+        <LampsSheet
+          lamps={city.lamps}
+          connected={city.connected}
+          go={remote || !nextLamp ? undefined : { label: t("lamps.walk", { name: siteName(nextLamp.site) }), onGo: () => walk(nextLamp.site.id) }}
+          onMoment={() => {
+            void unlockAudio(); // inside the tap: iOS starts sound only there
+            setSheet(null);
+            setMoment(true);
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {moment && <OwnFinale onEnd={() => setMoment(false)} />}
       {sheet === "window" && <CitySheet city={city} onWalk={() => walk()} onClose={() => setSheet(null)} />}
     </Screen>
   );

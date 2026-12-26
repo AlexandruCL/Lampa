@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { caughtClink, readingTone, windowChord } from "../audio/note";
+import { unlockAudio } from "../audio/context";
 import { useBed } from "../audio/useBed";
 import { useBottles } from "../audio/useBottles";
 import { useWhispers } from "../audio/useWhispers";
@@ -10,8 +11,11 @@ import { Dock, DockControls, DockHead, DockLog, DockNote, DockQuestions, DockTra
 import { Screen } from "../dock/Screen";
 import { track } from "../events";
 import { siteName, t, type Key } from "../i18n/t";
+import { OwnFinale } from "../finale/PhoneFinale";
 import { Lamp } from "../lamp/Lamp";
+import { LampCall, lampMood } from "../lamp/LampCall";
 import { LampPill } from "../lamp/LampPill";
+import { LampsSheet } from "../lamp/LampsSheet";
 import { markVisited } from "../nav/visited";
 import { openRearCamera, type CameraResult } from "../sensors/camera";
 import { requestCompass, type CompassStatus, type PrimerResult } from "../sensors/primer";
@@ -30,7 +34,7 @@ import { Between } from "./Between";
 import { ColourLens } from "./ColourLens";
 import { EchoRecorder } from "./EchoRecorder";
 import { GlowMark } from "./GlowMark";
-import { listensToRiver, mainOf, offersOf, type Main, type Offer } from "./offers";
+import { lampAt, listensToRiver, mainOf, offersOf, type Main, type Offer } from "./offers";
 import { PaintLight } from "./PaintLight";
 import { applyPane, emptyWindow } from "./panes";
 import { firstPhoto, stagePhotos, yearLabels } from "./photos";
@@ -45,7 +49,6 @@ export const ARRIVED_LINE_MS = 4000;
 const OFFER: Record<Offer, { icon: IconName; label: Key }> = {
   colours: { icon: "window", label: "site.catch" },
   echo: { icon: "echo", label: "site.echo" },
-  lamp: { icon: "lamp", label: "site.lamp" },
   bells: { icon: "bell", label: "site.bells" },
   about: { icon: "book", label: "site.about" },
   paint: { icon: "brush", label: "site.paint" },
@@ -77,7 +80,9 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
   const [mic, setMic] = useState<Promise<"granted" | "denied"> | null>(null);
   const [typing, setTyping] = useState(false);
   const [view, setView] = useState<View>("site");
-  const [sheet, setSheet] = useState<"about" | "window" | null>(null);
+  const [sheet, setSheet] = useState<"about" | "window" | "lamps" | null>(null);
+  const [talked, setTalked] = useState(false);
+  const [moment, setMoment] = useState(false);
   useBed(site.id, glow, view !== "between" && view !== "bells", site.bed); // the bells are heard without the bed
   const bridge = isBridge(site);
   useWhispers(view === "site" && !bridge ? site.id : null, null, null); // centred, on the Site view only
@@ -134,6 +139,7 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
     go(to);
   };
   const talk = (withKeys: boolean) => {
+    setTalked(true);
     setMic(askForMic());
     setTyping(withKeys);
     go("talk");
@@ -144,17 +150,23 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
     setNextTarget(undefined);
     go("between");
   };
+  const playMoment = () => {
+    void unlockAudio(); // inside the tap: iOS starts sound only there
+    answers.stop();
+    setSheet(null);
+    setMoment(true);
+  };
   const echo = (prompt?: string) => {
     setEchoPrompt(prompt);
     go("echo");
   };
+  const lamp = lampAt(site, remote);
   const act: Record<Offer | Main, () => void> = {
     talk: () => talk(false),
     bottle: () => echo(t("bottle.prompt")),
     colours: () => openCamera("lens"),
     paint: () => openCamera("paint"),
     echo: () => echo(),
-    lamp: () => openMotion("lamp"),
     bells: () => openMotion("bells"),
     about: () => {
       answers.stop();
@@ -210,7 +222,7 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
         answers.stop();
         navigate(`/${search}`, { state: primer });
       }}
-      end={site.lamp && !remote && <LampPill lamps={live.lamps} connected={connected} />}
+      end={talking && lamp && <LampPill lamps={live.lamps} connected={connected} />}
       stage={
         <>
           <MapStage
@@ -283,11 +295,32 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
             >
               <RoundControl dock state="idle" icon={MAIN[main].icon} label={t(MAIN[main].label)} onTap={act[main]} />
             </DockControls>
+            {lamp && (
+              <LampCall
+                lamps={live.lamps}
+                mood={lampMood(talked || answered !== null, site.id)}
+                onClick={() => {
+                  answers.stop();
+                  if (lamp === "raise") openMotion("lamp");
+                  else setSheet("lamps");
+                }}
+              />
+            )}
             <DockTray items={main === "talk" && photos.length > 0 ? tray.filter((i) => i.id !== "about") : tray} />
           </>
         )}
       </Dock>
       {sheet === "about" && <AboutSheet site={site} onClose={() => setSheet(null)} />}
+      {sheet === "lamps" && (
+        <LampsSheet
+          lamps={live.lamps}
+          connected={connected}
+          go={remote ? undefined : { label: t("city.walk"), onGo: walk }}
+          onMoment={playMoment}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {moment && <OwnFinale site={site} onEnd={() => setMoment(false)} />}
       {sheet === "window" && (
         <WindowSheet site={site} filled={panes.filled} glow={glow} connected={connected} onClose={() => setSheet(null)} onCatch={act.colours} />
       )}

@@ -1,0 +1,4 @@
+.field { display: block; width: 100%; height: auto; fill: none; stroke-linecap: round; }
+.off { stroke: var(--line-strong); stroke-width: 1.8; opacity: 0.55; }
+.halo { stroke: var(--lamp); stroke-width: 6.4; opacity: 0.22; }
+.on { stroke: var(--lamp); stroke-width: 3.2; }

@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { LampsMessage } from "@lampa/shared";
 import { playClip } from "../audio/clip";
 import { clips } from "../audio/clips";
-import { Button, Ring } from "../components";
+import { Button, Icon, Ring } from "../components";
+import { Dock, DockHead } from "../dock/Dock";
+import { Screen } from "../dock/Screen";
 import { LANG, siteName, t, type Lang } from "../i18n/t";
-import { TopBar } from "../phone/TopBar";
 import type { PhoneSite } from "../sites/sites";
+import { FlatMap } from "../stage/FlatMap";
+import { MapStage } from "../stage/MapStage";
+import type { CardFace } from "../stage/table";
 import { LampCounter } from "./LampCounter";
 import { LIGHT_LEAVE_MS, LightSurface } from "./LightSurface";
 import { LOWER_DEG, RAISE_START, type RaiseState, stepRaise } from "./lampMaths";
@@ -17,6 +21,8 @@ import { usePitch } from "./usePitch";
 
 /** How often the raise gesture is stepped; also the Ring's linear fill between steps. */
 const TICK_MS = 100;
+/** The cards keep what stands on them. */
+const NO_FACES: ReadonlyMap<string, CardFace> = new Map();
 
 export type Surface = "off" | "on" | "leaving";
 
@@ -144,40 +150,34 @@ export function LampView({ site, demo, lamps, connected, canRaise, progress, sur
   const counter = (light: boolean) => <LampCounter lamps={lamps} connected={connected} size="l" light={light} presence={presence} lang={lang} />;
   return (
     <>
-      <main className={styles.view} inert={surface !== "off"}>
-        <TopBar siteName={name} onBack={onBack} backLabel={t("back_to", { name }, lang)} demo={demo} />
-        <div className={styles.body}>
-          {canRaise ? (
-            <>
-              <h1 className={styles.title}>{t("lamp.raise", {}, lang)}</h1>
-              {/* Only on the raise path: `lamp.lowered` means nothing to a phone that cannot tell. */}
-              {lowered && (
-                <p className={styles.line} role="status">
-                  {t("lamp.lowered", {}, lang)}
-                </p>
-              )}
-              <Ring size={160} progress={progress} filling={progress > 0} holdMs={TICK_MS} label={t("lamp.ring", {}, lang)} />
-            </>
-          ) : (
-            <h1 className={styles.title}>{t("lamp.no_motion", {}, lang)}</h1>
+      <Screen demo={demo} stage={<MapStage at={null} faces={NO_FACES} lamps={lamps?.litToday ?? 0} fallback={<FlatMap />} />}>
+        <Dock label={name} inert={surface !== "off"}>
+          <DockHead name={canRaise ? t("lamp.raise", {}, lang) : t("lamp.no_motion", {}, lang)} />
+          {/* Only on the raise path: `lamp.lowered` means nothing to a phone that cannot tell. */}
+          {canRaise && lowered && (
+            <p className={styles.line} role="status">
+              {t("lamp.lowered", {}, lang)}
+            </p>
           )}
-          {counter(false)}
-        </div>
-        <div className={styles.bottom}>
-          {canRaise ? (
-            <Button variant="quiet" onClick={onLight}>
-              {t("lamp.light_without_raising", {}, lang)}
+          <div className={styles.now}>
+            {canRaise && (
+              <span className={styles.ring}>
+                <Ring size={160} progress={progress} filling={progress > 0} holdMs={TICK_MS} label={t("lamp.ring", {}, lang)} />
+                <Icon name="lamp" size={48} />
+              </span>
+            )}
+            {counter(false)}
+          </div>
+          <div className={styles.actions}>
+            <Button variant={canRaise ? "secondary" : "primary"} size="l" block onClick={onLight}>
+              {t(canRaise ? "lamp.light_without_raising" : "lamp.light", {}, lang)}
             </Button>
-          ) : (
-            <Button variant="primary" size="l" block onClick={onLight}>
-              {t("lamp.light", {}, lang)}
+            <Button variant="quiet" block onClick={onBack}>
+              {t("back_to", { name }, lang)}
             </Button>
-          )}
-          <Button variant="secondary" size="l" block onClick={onBack}>
-            {t("back_to", { name }, lang)}
-          </Button>
-        </div>
-      </main>
+          </div>
+        </Dock>
+      </Screen>
       {surface !== "off" && (
         <LightSurface
           leaving={surface === "leaving"}

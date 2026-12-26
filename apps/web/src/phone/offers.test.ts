@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findSite, type PhoneSite } from "../sites/sites";
-import { listensToRiver, mainOf, offersOf, sendsBottles } from "./offers";
+import { lampAt, listensToRiver, mainOf, offersOf, sendsBottles } from "./offers";
 
 const place = (id: string) => findSite(id)!;
 const added = (interactions: string[]): PhoneSite => ({ id: "x", name: "X", lat: 0, lng: 0, is_memorial: false, lamp: interactions.includes("lamp"), interactions });
@@ -8,12 +8,21 @@ const added = (interactions: string[]): PhoneSite => ({ id: "x", name: "X", lat:
 describe("what a place offers", () => {
   it("Piața Unirii: Talk in the middle, and everything else in the tray", () => {
     expect(mainOf(place("unirii"))).toBe("talk");
-    expect(offersOf(place("unirii"), false)).toEqual(["colours", "echo", "lamp", "bells", "about", "paint", "next"]);
+    expect(offersOf(place("unirii"), false)).toEqual(["colours", "echo", "bells", "about", "paint", "next"]);
   });
 
   it("the bells stay at Piața Unirii", () => expect(offersOf(place("mx"), false)).not.toContain("bells"));
 
-  it("a remote visit has no lamp and no bells", () => {
+  it("the lamp has its own button everywhere but at the memorial", () => {
+    expect(lampAt(place("mx"), false)).toBe("raise");
+    expect(lampAt(place("pod-maria"), false)).toBe("story");
+    expect(lampAt(added(["talk"]), false)).toBe("story");
+    expect(lampAt(added(["talk", "lamp"]), false)).toBe("raise");
+    expect(lampAt(place("cathedral"), false)).toBeNull();
+  });
+
+  it("a remote visit cannot raise a lamp and has no bells", () => {
+    expect(lampAt(place("unirii"), true)).toBe("story");
     expect(offersOf(place("unirii"), true)).toEqual(["colours", "echo", "about", "paint", "next"]);
   });
 
@@ -30,7 +39,7 @@ describe("what a place offers", () => {
   it("a place from the console offers what it lists, and never an echo", () => {
     expect(mainOf(added(["colours", "echo"]))).toBe("colours");
     expect(offersOf(added(["colours", "echo"]), false)).toEqual(["about", "paint", "next"]);
-    expect(offersOf(added(["talk", "lamp"]), false)).toEqual(["lamp", "about", "next"]);
+    expect(offersOf(added(["talk", "lamp"]), false)).toEqual(["about", "next"]);
     expect(mainOf(added(["lamp"]))).toBe("next");
   });
 });

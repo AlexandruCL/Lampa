@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "../components";
 import { t } from "../i18n/t";
 import { DemoBadge } from "../phone/DemoBadge";
 import styles from "./Screen.module.css";
@@ -33,5 +34,15 @@ export function Screen({ stage, demo, onHome, end, children }: Props) {
       </header>
       {children}
     </div>
+  );
+}
+
+/** A named button at the right end of the bar. */
+export function BarButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={styles.button} onClick={onClick}>
+      <Icon name={icon} size={22} />
+      {label}
+    </button>
   );
 }
