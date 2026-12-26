@@ -16,9 +16,13 @@ import { Lamp } from "../lamp/Lamp";
 import { LampCall, lampMood } from "../lamp/LampCall";
 import { LampPill } from "../lamp/LampPill";
 import { LampsSheet } from "../lamp/LampsSheet";
+import { markLeft } from "../nav/left";
+import { useArrival, usePresence } from "../nav/useArrival";
 import { markVisited } from "../nav/visited";
 import { openRearCamera, type CameraResult } from "../sensors/camera";
+import { readDemo } from "../sensors/demo";
 import { requestCompass, type CompassStatus, type PrimerResult } from "../sensors/primer";
+import { useGeolocation } from "../sensors/useGeolocation";
 import { isBridge, type PhoneSite } from "../sites/sites";
 import { CardStage } from "../stage/Card";
 import { MapStage } from "../stage/MapStage";
@@ -29,6 +33,7 @@ import { questionsFor, type Question } from "../talk/questions";
 import { askForMic, Talk } from "../talk/Talk";
 import { useAnswers } from "../talk/useAnswers";
 import { AboutSheet } from "./AboutSheet";
+import { ArrivedNotice } from "./ArrivedNotice";
 import { Bells } from "./Bells";
 import { Between } from "./Between";
 import { ColourLens } from "./ColourLens";
@@ -120,6 +125,23 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
     const timer = setTimeout(() => setWaited(true), CONNECT_WAIT_MS);
     return () => clearTimeout(timer);
   }, [glow]);
+
+  // By GPS: another place opens when the visitor reaches it, and this one closes behind them; never in the middle of something.
+  const { position } = useGeolocation(demo ? readDemo(search, site.id) : null);
+  const busy = view !== "site" || sheet !== null || moment || answers.playing !== null;
+  const watch = !demo && !remote && view !== "between"; // the compass view follows the arrival itself
+  const presence = usePresence(site, position);
+  // a page opened by its code, away from where GPS sees the visitor, only offers the other place
+  const arrival = useArrival({ position, fromId: site.id, busy: () => busy || !presence.confirmed, off: !watch, primer });
+  const hasLeft = presence.left && watch && !busy && arrival.insideId === null;
+  const home = (byWalking: boolean) => {
+    answers.stop();
+    markLeft(site, byWalking);
+    navigate(`/${search}`, { state: primer });
+  };
+  useEffect(() => {
+    if (hasLeft) home(true);
+  }, [hasLeft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (to: View) => {
     answers.stop();
@@ -218,10 +240,7 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
   return (
     <Screen
       demo={demo}
-      onHome={() => {
-        answers.stop();
-        navigate(`/${search}`, { state: primer });
-      }}
+      onHome={() => home(false)}
       end={talking && lamp && <LampPill lamps={live.lamps} connected={connected} />}
       stage={
         <>
@@ -244,6 +263,11 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
         </button>
       )}
       <Dock label={name}>
+        {arrival.waiting && (
+          <DockNote>
+            <ArrivedNotice site={arrival.waiting} onOpen={arrival.open} />
+          </DockNote>
+        )}
         {talking ? (
           <Talk
             site={site}
