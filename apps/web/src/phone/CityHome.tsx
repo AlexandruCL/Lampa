@@ -12,11 +12,14 @@ import { LampCall, lampMood } from "../lamp/LampCall";
 import { LampPill } from "../lamp/LampPill";
 import { LampsSheet } from "../lamp/LampsSheet";
 import { formatDistance } from "../nav/format";
+import { lastLeft } from "../nav/left";
 import { suggestNext } from "../nav/score";
+import { useArrival } from "../nav/useArrival";
 import { visitedSites } from "../nav/visited";
 import { readDemo } from "../sensors/demo";
 import { requestCompass, type PrimerResult } from "../sensors/primer";
 import { useGeolocation } from "../sensors/useGeolocation";
+import { useWeakFix } from "../sensors/useWeakFix";
 import { CITY, findSite, isBridge, PLACES, SITES, type PhoneSite } from "../sites/sites";
 import { FlatMap } from "../stage/FlatMap";
 import { MapStage } from "../stage/MapStage";
@@ -26,6 +29,7 @@ import { visitorLang } from "../talk/lang";
 import type { Question } from "../talk/questions";
 import { askForMic, Talk } from "../talk/Talk";
 import { useAnswers } from "../talk/useAnswers";
+import { ArrivedNotice } from "./ArrivedNotice";
 import { Between } from "./Between";
 import { cityQuestions } from "./cityQuestions";
 import { CitySheet } from "./CitySheet";
@@ -36,6 +40,8 @@ import { useCity } from "./useCity";
 type Props = { primer: PrimerResult; demo: boolean; remote: boolean; notice?: ReactNode };
 
 const NO_PANES = () => {};
+/** So near that the geofence should have opened the place. */
+const NEAR_M = 200;
 const LAMP_SITES = SITES.filter((s) => s.lamp);
 
 /** What a place still closed says of itself. */
@@ -48,7 +54,7 @@ export function cityFaces(visited: ReadonlySet<string>): Map<string, CardFace> {
 
 /** The first screen: the city on its paper map, and the lamp that talks to it. A place on the map is chosen here and walked to. */
 export function CityHome({ primer, demo, remote, notice }: Props) {
-  const { search, state } = useLocation();
+  const { search } = useLocation();
   const navigate = useNavigate();
   const city = useCity();
   const { position, status } = useGeolocation(demo ? readDemo(search) : null);
@@ -56,7 +62,7 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
   if (position && position.accuracy <= MAX_ACCURACY_M) good.current = position;
   const here = good.current;
 
-  const [at, setAt] = useState<string | null>(() => (state as { at?: string } | null)?.at ?? null);
+  const [at, setAt] = useState<string | null>(null);
   const [view, setView] = useState<"home" | "talk" | "walk">("home");
   const [walkTo, setWalkTo] = useState<string | undefined>();
   const [mic, setMic] = useState<Promise<"granted" | "denied"> | null>(null);
@@ -64,6 +70,9 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
   const [sheet, setSheet] = useState<"window" | "lamps" | null>(null);
   const [talked, setTalked] = useState(false);
   const [moment, setMoment] = useState(false);
+
+  const [left] = useState(lastLeft);
+  const [leftLine, setLeftLine] = useState(left?.byWalking ?? false);
 
   const [faces] = useState(() => cityFaces(visitedSites()));
   const next = useMemo(() => suggestNext({ sites: SITES, position: here, glow: city.glow, visited: visitedSites() }).suggestion, [here, city.glow]);
@@ -73,11 +82,22 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
   const [answered, setAnswered] = useState<Question | null>(null);
   const answers = useAnswers(lang, setAnswered);
 
+  const arrival = useArrival({
+    position,
+    fromId: left?.site.id,
+    busy: () => view === "talk" || sheet !== null || moment || answers.playing !== null,
+    off: remote || demo || view === "walk", // the compass view follows the arrival itself
+    primer,
+  });
+  const inside = arrival.insideId === null ? undefined : findSite(arrival.insideId);
+
   const site = at ? findSite(at) : undefined;
   const locationOff = remote || status === "denied" || status === "unavailable" || primer.location !== "granted";
+  const weak = useWeakFix(position);
 
   const pick = (id: string | null) => {
     answers.stop();
+    setLeftLine(false);
     setAt(id);
   };
   const walk = (id?: string) => {
@@ -96,9 +116,11 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
     setView("talk");
   };
   const open = (id: string) => navigate(`/s/${id}${search}`, { state: primer });
+  // Said while the place waits for the visitor, or while they are still at the one they stepped back from.
+  const arrivedNotice = inside && <ArrivedNotice site={inside} onOpen={arrival.open} />;
 
   if (view === "walk") {
-    return <Between from={null} primer={primer} demo={demo} remote={remote || primer.location === "denied"} notice={notice} initialTarget={walkTo} onBack={() => setView("home")} />;
+    return <Between from={null} primer={primer} demo={demo} remote={remote || primer.location === "denied"} notice={notice} initialTarget={walkTo} skip={arrival.skip} onBack={() => setView("home")} />;
   }
 
   const stage = (
@@ -119,6 +141,7 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
     return (
       <Screen demo={demo} stage={stage} end={end}>
         <Dock label={siteName(CITY)}>
+          {arrivedNotice && <DockNote>{arrivedNotice}</DockNote>}
           <Talk
             site={CITY}
             demo={demo}
@@ -140,22 +163,26 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
   if (site) {
     const turn = (step: number) => pick(PLACES[(PLACES.indexOf(site) + step + PLACES.length) % PLACES.length]!.id);
     const away = here && !locationOff ? haversineM(here, site) : null;
+    const isHere = inside?.id === site.id;
+    // GPS opens the place; the button is there only for a phone that GPS has let down.
+    const byHand: Key | null =
+      remote || isHere ? null : locationOff ? "place.location_off" : away !== null && away < NEAR_M ? "place.near" : weak && !demo ? "place.weak" : null;
     return (
       <Screen demo={demo} stage={stage} end={end} onHome={() => pick(null)}>
         <Dock label={siteName(site)}>
           {notice && <DockNote>{notice}</DockNote>}
           <DockHead name={siteName(site)} onPrev={() => turn(-1)} onNext={() => turn(1)} prevLabel={t("city.prev")} nextLabel={t("city.next")} />
-          <DockLog live>{t(closedLine(site))}</DockLog>
-          {away !== null && <DockLog quiet>{t("place.away", { distance: formatDistance(away) })}</DockLog>}
-          {!remote && locationOff && <DockLog quiet>{t("place.location_off")}</DockLog>}
+          <DockLog live>{isHere ? t("place.at", { name: siteName(site) }) : t(closedLine(site))}</DockLog>
+          {away !== null && !isHere && <DockLog quiet>{t("place.away", { distance: formatDistance(away) })}</DockLog>}
+          {byHand && <DockLog quiet>{t(byHand)}</DockLog>}
           <DockControls left={<SideButton icon="back" label={t("city.back")} onClick={() => pick(null)} />}>
-            {remote ? (
+            {remote || isHere ? (
               <RoundControl dock state="idle" icon="next" label={t("place.open", { name: siteName(site) })} onTap={() => open(site.id)} />
             ) : (
               <RoundControl dock state="idle" icon="walk" label={t("place.walk")} onTap={() => walk(site.id)} />
             )}
           </DockControls>
-          {!remote && locationOff && <DockTray items={[{ id: "here", icon: "here", label: t("place.here_now"), onPress: () => open(site.id) }]} />}
+          {(byHand || demo) && <DockTray items={[{ id: "here", icon: "here", label: t("place.here_now"), onPress: () => open(site.id) }]} />}
         </Dock>
       </Screen>
     );
@@ -164,14 +191,14 @@ export function CityHome({ primer, demo, remote, notice }: Props) {
   return (
     <Screen demo={demo} stage={stage} end={<BarButton icon="window" label={t("city.window")} onClick={() => setSheet("window")} />}>
       <Dock label={t("city.title")}>
-        {notice && !answered && <DockNote>{notice}</DockNote>}
+        {arrivedNotice ? <DockNote>{arrivedNotice}</DockNote> : notice && !answered && <DockNote>{notice}</DockNote>}
         <DockHead name={t("city.title")} />
         {answers.failed && (
           <DockNote>
             <Notice variant="error">{t("talk.play_failed")}</Notice>
           </DockNote>
         )}
-        {answered ? <DockLog you={answered.q}>{answered.a}</DockLog> : <DockLog quiet>{t("city.line")}</DockLog>}
+        {answered ? <DockLog you={answered.q}>{answered.a}</DockLog> : <DockLog quiet>{leftLine && left ? t("place.left", { name: siteName(left.site) }) : t("city.line")}</DockLog>}
         <DockQuestions questions={questions} playing={answers.playing} onTap={(id) => answers.ask(questions.find((q) => q.id === id)!)} />
         <DockControls
           left={<SideButton icon="walk" label={t("city.walk")} onClick={() => walk()} />}

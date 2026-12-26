@@ -5,7 +5,10 @@ import { useBed } from "../audio/useBed";
 import { Button } from "../components";
 import { LANG, siteName, t } from "../i18n/t";
 import { testimoniesFor } from "../memorial/testimonies";
+import { useArrival } from "../nav/useArrival";
+import { readDemo } from "../sensors/demo";
 import { requestCompass, type PrimerResult } from "../sensors/primer";
+import { useGeolocation } from "../sensors/useGeolocation";
 import type { PhoneSite } from "../sites/sites";
 import { Between } from "./Between";
 import { Candle } from "./Candle";
@@ -30,6 +33,10 @@ export function Memorial({ site, demo, remote, primer, notice }: { site: PhoneSi
   useEffect(() => () => setBedMuted(false), []);
 
   const stop = useCallback((id: string) => setPlayingId((p) => (p === id ? null : p)), []);
+
+  const { position } = useGeolocation(demo ? readDemo(search, site.id) : null);
+  // The memorial is never closed behind the visitor; it only gives way to the next place, and never during a testimony.
+  useArrival({ position, fromId: site.id, busy: () => playingId !== null, off: demo || remote || view === "between", primer });
 
   if (view === "between") {
     return <Between from={site} primer={primer} demo={demo} remote={remote} onBack={() => setView("memorial")} />;
