@@ -2,9 +2,9 @@
 /* the glass of the place, small, over the corner of its photograph */
 .glass {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-topbar);
   right: var(--space-s);
-  top: calc(var(--bar) + var(--space-xs) + env(safe-area-inset-top, 0px));
+  top: calc(var(--space-s) + env(safe-area-inset-top, 0px));
   padding: var(--space-2xs);
   border: 0;
   border-radius: var(--radius-round);
@@ -12,4 +12,4 @@
   cursor: pointer;
 }
 .glass:active { transform: scale(var(--press-scale)); }
-@media (min-width: 900px) { .glass { right: var(--space-l); top: calc(var(--bar) + var(--space-l)); } }
+@media (min-width: 900px) { .glass { right: var(--space-l); top: 20px; } }

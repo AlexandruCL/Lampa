@@ -1,7 +1,7 @@
 import { BRIDGES, isBridge, type PhoneSite } from "../sites/sites";
 
 /** What can be done at a place, apart from its main button. The order is the order in the tray. */
-export type Offer = "colours" | "echo" | "lamp" | "bells" | "about" | "paint" | "next";
+export type Offer = "colours" | "echo" | "bells" | "about" | "paint" | "next";
 /** The lamp in the middle of the dock. */
 export type Main = "talk" | "bottle" | "colours" | "next";
 
@@ -19,13 +19,15 @@ export function mainOf(site: PhoneSite): Main {
   return has(site, "colours") ? "colours" : "next";
 }
 
-/** Lamp and bells need the visitor on the spot, so a remote visit leaves them out. */
+/** The lamps of 1884 are not in the tray: they have a button of their own (LampCall). null: this place does not speak of them. */
+export const lampAt = (site: PhoneSite, remote: boolean): "raise" | "story" | null => (site.is_memorial ? null : site.lamp && !remote ? "raise" : "story");
+
+/** The bells need the visitor on the spot, so a remote visit leaves them out. */
 export function offersOf(site: PhoneSite, remote: boolean): Offer[] {
   const main = mainOf(site);
   const all: [Offer, boolean][] = [
     ["colours", has(site, "colours") && main !== "colours"],
     ["echo", !site.interactions],
-    ["lamp", site.lamp && !remote],
     ["bells", !!site.bells && !remote],
     ["about", true],
     ["paint", has(site, "colours")],
