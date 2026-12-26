@@ -21,7 +21,7 @@ type Props = {
 export function PlaceStage({ site, photo = firstPhoto(site.id), onPhoto, glow = null, lamps = 0 }: Props) {
   const photos = stagePhotos(site.id, isBridge(site));
   const face = photos[photo];
-  const faces = useMemo(() => new Map<string, CardFace>(face ? [[site.id, face]] : []), [site.id, face?.url]); // eslint-disable-line react-hooks/exhaustive-deps
+  const faces = useMemo(() => new Map<string, CardFace>([[site.id, face ?? "open"]]), [site.id, face?.url]); // eslint-disable-line react-hooks/exhaustive-deps
   const glowHere = useMemo(() => (glow === null ? null : { [site.id]: glow }), [site.id, glow]);
   const years = onPhoto !== undefined && photos.length > 1;
   return (

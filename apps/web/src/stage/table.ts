@@ -54,8 +54,8 @@ const REFIT_MS = 350;
 const BRIDGE_R = 1.7;
 
 type Pose = { x: number; y: number; z: number; az: number; el: number; r: number };
-/** What stands on the card of a place: one of its photographs, or a postcard that is still closed. */
-export type CardFace = StagePhoto | "closed";
+/** What stands on the card of a place: one of its photographs, a postcard that is still closed, or the postcard of an open place the archive has no photograph of. */
+export type CardFace = StagePhoto | "closed" | "open";
 /** Where a place is on the screen, in CSS pixels. */
 export type Spot = { x: number; /** Half the width of the card. */ half: number; foot: number; top: number };
 
@@ -288,11 +288,11 @@ export function createTable(): Table {
   function setFace(id: string, face: CardFace) {
     const s = standing.get(id);
     if (!s) return;
-    const key = face === "closed" ? "closed" : face.url;
+    const key = typeof face === "string" ? face : face.url;
     if (s.face === key) return;
     s.face = key;
-    if (face === "closed") {
-      putCard(s, postcard(siteName(s.site), twoLines(t(s.site.is_memorial ? "card.memorial" : "card.closed"))));
+    if (typeof face === "string") {
+      putCard(s, postcard(siteName(s.site), twoLines(t(s.site.is_memorial ? "card.memorial" : face === "open" ? "card.here" : "card.closed"))));
       return;
     }
     void picture(face.url).then((img) => {
