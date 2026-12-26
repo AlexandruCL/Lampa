@@ -24,17 +24,31 @@ describe("freeMargins", () => {
 });
 
 describe("setDockRect", () => {
-  afterEach(() => setDockRect(null));
+  const dock = {};
+  const over = {};
+  afterEach(() => [dock, over].forEach((d) => setDockRect(d, null)));
 
   it("tells its listeners about a move, and stays quiet when nothing moved", () => {
     const heard = vi.fn();
     const off = onDockRect(heard);
-    setDockRect({ left: 0, top: 10, width: 5, height: 5 });
-    setDockRect({ left: 0, top: 10, width: 5, height: 5 });
+    setDockRect(dock, { left: 0, top: 10, width: 5, height: 5 });
+    setDockRect(dock, { left: 0, top: 10, width: 5, height: 5 });
     expect(heard).toHaveBeenCalledTimes(1);
     expect(getDockRect()?.top).toBe(10);
     off();
-    setDockRect({ left: 0, top: 20, width: 5, height: 5 });
+    setDockRect(dock, { left: 0, top: 20, width: 5, height: 5 });
     expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("a dock opened over another one counts until it closes", () => {
+    const below = { left: 0, top: 400, width: 390, height: 444 };
+    const above = { left: 0, top: 600, width: 390, height: 244 };
+    setDockRect(dock, below);
+    setDockRect(over, above);
+    expect(getDockRect()).toEqual(above);
+    setDockRect(dock, { ...below, top: 380 });
+    expect(getDockRect()).toEqual(above);
+    setDockRect(over, null);
+    expect(getDockRect()).toEqual({ ...below, top: 380 });
   });
 });
