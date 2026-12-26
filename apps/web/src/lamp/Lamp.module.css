@@ -1,32 +1,17 @@
-/* Station view as EchoRecorder.module.css, with the 5.2 view shift token. */
-.view {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-  max-width: var(--column-wide);
-  margin: 0 auto;
-  background: var(--bg);
-  animation: open var(--dur-base) var(--ease-out);
-}
-@keyframes open { from { opacity: 0; transform: translateY(var(--view-shift)); } to { opacity: 1; transform: none; } }
-.body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-l);
-  padding: var(--space-m) var(--space-l);
-  text-align: center;
-}
-.title { margin: 0; font: var(--type-title); letter-spacing: var(--type-title-tracking); color: var(--text); text-wrap: balance; }
-.line { margin: 0; font: var(--type-body); color: var(--text-2); }
-.bottom {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-s);
-  padding: var(--space-m) var(--space-l) calc(var(--space-l) + env(safe-area-inset-bottom, 0px));
-}
+.line { margin: var(--space-2xs) 0 0; color: var(--text-2); font: var(--type-body); text-align: center; }
+/* the ring that fills while the phone is raised, beside tonight's count */
+.now { display: flex; align-items: center; justify-content: center; gap: var(--space-m); margin: var(--space-m) 0; }
+.now:not(:has(.ring)) { text-align: center; }
+.ring { position: relative; flex: none; display: grid; line-height: 0; }
+.ring > * { grid-area: 1 / 1; place-self: center; }
+.ring > :last-child { color: var(--lamp); }
+/* beside the ring the number keeps to one line */
+.ring + * p:first-child { font-size: 2.25rem; line-height: 1.1; white-space: nowrap; }
+.actions { display: flex; flex-direction: column; gap: var(--space-xs); }
 .litTitle { margin: 0; font: var(--type-title); letter-spacing: var(--type-title-tracking); color: var(--ink-on-light); }
 .hint { margin: 0; font: var(--type-meta); color: var(--ink-on-light-2); }
+@media (max-height: 720px) {
+  .now { margin: var(--space-s) 0; }
+  .ring > :first-child { width: 128px; height: 128px; }
+  .ring + * p:first-child { font-size: 2.125rem; }
+}
