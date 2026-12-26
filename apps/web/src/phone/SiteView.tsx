@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { caughtClink, readingTone, windowChord } from "../audio/note";
 import { useBed } from "../audio/useBed";
 import { useBottles } from "../audio/useBottles";
@@ -16,6 +17,8 @@ import { openRearCamera, type CameraResult } from "../sensors/camera";
 import { requestCompass, type CompassStatus, type PrimerResult } from "../sensors/primer";
 import { isBridge, type PhoneSite } from "../sites/sites";
 import { CardStage } from "../stage/Card";
+import { MapStage } from "../stage/MapStage";
+import type { CardFace } from "../stage/table";
 import { YearPicker } from "../stage/YearPicker";
 import { visitorLang } from "../talk/lang";
 import { questionsFor, type Question } from "../talk/questions";
@@ -60,6 +63,8 @@ type Props = { site: PhoneSite; demo: boolean; remote: boolean; notice?: ReactNo
 
 /** A place that is open (DESIGN.md 7.2): its photograph above, and the dock with the lamp that talks to it. */
 export function SiteView({ site, demo, remote, notice, primer, arrived }: Props) {
+  const navigate = useNavigate();
+  const { search } = useLocation();
   const name = siteName(site);
   const live = useSiteGlow(site.id);
   const { glow, connected } = live;
@@ -84,6 +89,9 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
 
   const photos = stagePhotos(site.id, bridge);
   const [photo, setPhoto] = useState(() => firstPhoto(site.id));
+  const face = photos[photo];
+  const faces = useMemo(() => new Map<string, CardFace>(face ? [[site.id, face]] : []), [site.id, face?.url]); // eslint-disable-line react-hooks/exhaustive-deps
+  const glowHere = useMemo(() => (glow === null ? null : { [site.id]: glow }), [site.id, glow]);
 
   const [lang] = useState(() => visitorLang(navigator.language));
   const [questions] = useState(() => questionsFor(site.id, lang));
@@ -198,10 +206,22 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
   return (
     <Screen
       demo={demo}
+      onHome={() => {
+        answers.stop();
+        navigate(`/${search}`, { state: primer });
+      }}
       end={site.lamp && !remote && <LampPill lamps={live.lamps} connected={connected} />}
       stage={
         <>
-          <CardStage site={site} photo={photos[photo]} years={photos.length > 1} />
+          <MapStage
+            at={site.id}
+            site={site}
+            faces={faces}
+            glow={glowHere}
+            lamps={live.lamps?.litToday ?? 0}
+            years={photos.length > 1}
+            fallback={<CardStage site={site} photo={photos[photo]} years={photos.length > 1} />}
+          />
           <YearPicker labels={yearLabels(photos)} value={photo} onPick={setPhoto} />
         </>
       }
