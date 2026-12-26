@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from
 import { caughtClink, readingTone, windowChord } from "../audio/note";
 import { Button, Notice, RoundControl } from "../components";
 import { DockControls, DockHead, SideButton } from "../dock/Dock";
+import type { LatLng } from "../geo/geo";
 import { siteName, t } from "../i18n/t";
 import { ColourLens } from "../phone/ColourLens";
 import type { WindowPanes } from "../phone/panes";
@@ -25,6 +26,10 @@ type Props = {
   /** Opened from "Type instead": the keyboard is up and the microphone stays closed. */
   typing?: boolean;
   onBack: () => void;
+  /** Tapped when live talk is resting; by default the questions of the place. */
+  questions?: Question[];
+  /** Where the visitor stands, for the city's next place. */
+  here?: LatLng | null;
   panes: WindowPanes;
   addPane: (pane: { windowId: string; slot: number; hex: string }) => void;
 } & HandOffs;
@@ -51,9 +56,9 @@ export function Talk(props: Props) {
   );
 }
 
-function TalkDock({ site, demo, remote, mic, typing: typeFirst = false, onBack, panes, addPane, onEcho, onNextSite }: Props) {
+function TalkDock({ site, demo, remote, mic, typing: typeFirst = false, onBack, questions: given, here, panes, addPane, onEcho, onNextSite }: Props) {
   const [lang] = useState(() => visitorLang(navigator.language));
-  const talk = useLiveTalk(site, lang, mic, { onEcho, onNextSite });
+  const talk = useLiveTalk(site, lang, mic, { onEcho, onNextSite }, here);
   const { conversation, mode } = talk;
   const [gate, setGate] = useState(typeFirst ? GATE_CLOSED : GATE_OPEN);
   const [typing, setTyping] = useState(typeFirst);
@@ -81,7 +86,7 @@ function TalkDock({ site, demo, remote, mic, typing: typeFirst = false, onBack, 
     onBack();
   };
 
-  const [questions] = useState(() => questionsFor(site.id, lang));
+  const [questions] = useState(() => given ?? questionsFor(site.id, lang));
   const answers = useAnswers(lang, (q) => talk.addLines([{ role: "user", text: q.q }, { role: "agent", text: q.a }]));
   const resting = mode === "fallback" || mode === "timeup";
   const name = siteName(site);

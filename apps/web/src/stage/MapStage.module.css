@@ -1,0 +1,4 @@
+.host { position: absolute; inset: 0; transition: opacity var(--dur-glow) var(--ease-out); animation: lit var(--dur-base) var(--ease-out); }
+.host canvas { display: block; width: 100%; height: 100%; }
+.dim { opacity: 0.45; }
+@keyframes lit { from { opacity: 0; } }
