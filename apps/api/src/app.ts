@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type Express } from "express";
 import { makeGetPersona } from "./agent/persona.js";
+import { makeGetCityPersona } from "./agent/city.js";
 import { createAgentRouter } from "./agent/session.js";
 import { sessionRouter } from "./auth/session.js";
 import { createBellsRouter } from "./bells/router.js";
@@ -30,7 +31,7 @@ export function createApp(deps: AppDeps = {}): Express {
   app.use(createElevenLabsWebhookRouter({ db: deps.db }));
   app.use(express.json());
   const getSiteStats = deps.db ? createGetSiteStats({ db: deps.db, latestGlow: deps.latestGlow ?? (() => null) }) : undefined;
-  app.use(createAgentRouter({ getPersona: deps.db && makeGetPersona(deps.db), getSiteStats }));
+  app.use(createAgentRouter({ getPersona: deps.db && makeGetPersona(deps.db), getCityPersona: deps.db && makeGetCityPersona(deps.db), getSiteStats }));
   app.use(createEventsRouter({ db: deps.db, onStored: deps.onEventsStored }));
   app.use(createSitesRouter({ db: deps.db, latestGlow: deps.latestGlow ?? (() => null) }));
   app.use(createPanesRouter({ tx: deps.tx, onPane: deps.onPane }));
