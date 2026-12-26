@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { siteName, t } from "../i18n/t";
-import { compassWord, formatDistance, formatWeakDistance, relativeAngle, spokenDirection, spokenLine, unwrapAngle } from "../nav/format";
-import type { PhoneSite } from "../sites/sites";
+import { compassWord, formatDistance, formatWeakDistance, relativeAngle, spokenDirection, spokenLine } from "../nav/format";
+import { isBridge, type PhoneSite } from "../sites/sites";
 import styles from "./CompassCard.module.css";
 import { GlowMark } from "./GlowMark";
 
@@ -19,20 +19,11 @@ type Props = {
   allVisited: boolean;
 };
 
-/** DESIGN.md 6.12. The arrow is turned through a ref on every update, with no CSS transition (5.2). */
+/** DESIGN.md 6.12. How far the place is and which way, in words; the dial (CompassDial) shows the same. */
 export function CompassCard({ site, distanceM, bearing, heading, weak, locationOff, glow, connected, allVisited }: Props) {
   const name = siteName(site);
   const known = !locationOff && distanceM !== null && bearing !== null;
-  const showArrow = known && heading !== null;
-  const rel = showArrow ? relativeAngle(bearing, heading) : null;
-
-  const arrow = useRef<SVGSVGElement>(null);
-  const angle = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    if (rel === null || !arrow.current) return;
-    angle.current = angle.current === null ? rel : unwrapAngle(angle.current, rel);
-    arrow.current.style.transform = `rotate(${angle.current}deg)`;
-  });
+  const rel = known && heading !== null ? relativeAngle(bearing, heading) : null;
 
   let distance = t("compass.unknown");
   let extra: string | null = t("compass.finding");
@@ -42,7 +33,7 @@ export function CompassCard({ site, distanceM, bearing, heading, weak, locationO
     if (weak) extra = t("compass.finding");
     else if (site.is_memorial) extra = t("compass.memorial");
     else if (allVisited) extra = t("compass.all_visited");
-    else extra = heading === null ? compassWord(bearing) : null;
+    else extra = t(heading === null ? "compass.toward" : "compass.follow");
   }
 
   const line = !known
@@ -60,14 +51,17 @@ export function CompassCard({ site, distanceM, bearing, heading, weak, locationO
 
   return (
     <section className={styles.card} aria-label={t("compass.label", { name })}>
-      {showArrow && (
-        <svg ref={arrow} className={`${styles.arrow} ${weak ? styles.weak : ""}`} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-          <path d="M60 8L96 62H72V112H48V62H24Z" />
-        </svg>
-      )}
-      <p className={styles.distance} aria-hidden="true">{distance}</p>
-      <h2 className={styles.name}>{name}</h2>
-      {site.is_memorial ? <span className={styles.memorial}>{t("memorial.word")}</span> : <GlowMark siteName={name} glow={glow} connected={connected} />}
+      <p className={known ? styles.distance : styles.unknown} aria-hidden="true">
+        {distance}
+      </p>
+      <div className={styles.how}>
+        {site.is_memorial ? (
+          <span className={styles.memorial}>{t("memorial.word")}</span>
+        ) : isBridge(site) ? null : (
+          <GlowMark siteName={name} glow={glow} connected={connected} size="s" />
+        )}
+        {known && <span className={styles.way}>{compassWord(bearing)}</span>}
+      </div>
       {extra && <p className={styles.extra}>{extra}</p>}
       <p className={styles.sr}>{spoken}</p>
     </section>

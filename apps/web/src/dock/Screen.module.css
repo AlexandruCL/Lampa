@@ -1,4 +1,5 @@
-.screen { position: fixed; inset: 0; overflow: hidden; background: var(--bg); color: var(--text); }
+.screen { position: fixed; inset: 0; overflow: hidden; background: var(--bg); color: var(--text); transition: opacity var(--dur-fast); }
+.dim { opacity: 0.6; }
 .stage { position: absolute; inset: 0; z-index: -2; } /* below the tint of set_light, which lies at -1 */
 .bar {
   position: absolute;

@@ -12,13 +12,15 @@ type Props = {
   onHome?: () => void;
   /** The right end of the bar. */
   end?: ReactNode;
+  /** The lantern is low: the visitor walks and listens. */
+  dim?: boolean;
   children: ReactNode;
 };
 
 /** One phone view of the redesign: the stage, the bar over it, and the dock last, so that focus reads bar then dock. */
-export function Screen({ stage, demo, onHome, end, children }: Props) {
+export function Screen({ stage, demo, onHome, end, dim, children }: Props) {
   return (
-    <div className={styles.screen}>
+    <div className={`${styles.screen} ${dim ? styles.dim : ""}`}>
       <div className={styles.stage}>{stage}</div>
       <header className={styles.bar}>
         {onHome ? (

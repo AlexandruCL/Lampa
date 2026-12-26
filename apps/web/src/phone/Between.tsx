@@ -4,6 +4,8 @@ import { getAudioContext, unlockAudio } from "../audio/context";
 import { useNavAudio } from "../audio/useNavAudio";
 import { useWhispers } from "../audio/useWhispers";
 import { Button, Notice } from "../components";
+import { Dock, DockControls, DockHead, DockNote, SideButton } from "../dock/Dock";
+import { Screen } from "../dock/Screen";
 import { siteName, t } from "../i18n/t";
 import { bearingDeg, haversineM } from "../geo/geo";
 import { MAX_ACCURACY_M, type Fix } from "../geo/geofence";
@@ -13,17 +15,21 @@ import { useArrival } from "../nav/useArrival";
 import { visitedSites } from "../nav/visited";
 import { readDemo } from "../sensors/demo";
 import { blendHeading } from "../sensors/heading";
-import type { PrimerResult } from "../sensors/primer";
+import { requestCompass, type PrimerResult } from "../sensors/primer";
 import { useCompass } from "../sensors/useCompass";
 import { useGeolocation } from "../sensors/useGeolocation";
-import { CITY, findSite, SITES, type PhoneSite } from "../sites/sites";
+import { useWeakFix } from "../sensors/useWeakFix";
+import { BRIDGES, findSite, PLACES, SITES, type PhoneSite } from "../sites/sites";
+import { CardStage } from "../stage/Card";
+import { FlatMap } from "../stage/FlatMap";
+import { MapStage } from "../stage/MapStage";
+import type { CardFace } from "../stage/table";
 import { ArrivedNotice } from "./ArrivedNotice";
 import styles from "./Between.module.css";
 import { CompassCard } from "./CompassCard";
-import { DemoBadge } from "./DemoBadge";
+import { CompassDial } from "./CompassDial";
 import { Sheet } from "./Sheet";
 import { SitesList } from "./SitesList";
-import { TopBar } from "./TopBar";
 import { useCityGlow } from "./useCityGlow";
 
 type BetweenProps = {
@@ -39,6 +45,8 @@ type BetweenProps = {
 };
 
 const LANTERN_MS = 10000;
+/** The cards on the map keep what stands on them. */
+const NO_FACES: ReadonlyMap<string, CardFace> = new Map();
 
 const open = (url: string) => window.open(url, "_blank", "noopener");
 
@@ -62,6 +70,8 @@ export function Between({ from, primer, demo, remote, notice, onBack, onTarget, 
     () => suggestNext({ sites: SITES, position: here, glow: city.glow, visited: visitedSites() }),
     [here, city.glow],
   );
+  // the list also has the bridges, after the sites; LAMPA itself never suggests one
+  const places = useMemo(() => [...next.ranked, ...suggestNext({ sites: BRIDGES, position: here, glow: null, visited: new Set() }).ranked.map((r) => ({ ...r, tag: null }))], [next, here]);
   const shown = (targetId ? findSite(targetId) : next.suggestion?.site) ?? null;
   const shownId = shown?.id ?? null;
   useNavAudio({ position: here, heading: blendHeading(heading, position), targetId: shownId, demo });
@@ -139,59 +149,92 @@ export function Between({ from, primer, demo, remote, notice, onBack, onTarget, 
     };
   }, [held]);
 
+  const bearing = here && shown ? bearingDeg(here, shown) : null;
+  const facing = blendHeading(heading, position);
+  const locationOff = status === "denied" || status === "unavailable";
+  const weak = useWeakFix(position);
+  const turn = (step: number) => {
+    const i = PLACES.findIndex((p) => p.id === shownId);
+    setTargetId(PLACES[(i + step + PLACES.length) % PLACES.length]!.id);
+  };
+  // An iPhone asks for the compass only in a tap, and here once more when it was refused before.
+  const [asked, setAsked] = useState(primer.compass);
+  const noCompass = asked === "denied" && facing === null && !demo;
+
   return (
     <>
-    <main className={`${styles.page} ${dim ? styles.dim : ""}`}>
-      {onBack ? (
-        <TopBar siteName={siteName(from ?? CITY)} onBack={onBack} demo={demo} />
-      ) : (
-        <div className={styles.top}>{demo && <DemoBadge />}</div>
-      )}
-      {notice && <div className={styles.notice}>{notice}</div>}
-      {arrival.waiting && (
-        <div className={styles.notice}>
-          <ArrivedNotice site={arrival.waiting} onOpen={arrival.open} />
-        </div>
-      )}
-      {audioOff && (
-        <div className={styles.notice}>
-          <Notice variant="info" icon="headphones">
-            <Button variant="quiet" onClick={async () => setAudioOff((await unlockAudio()) === "blocked")}>
-              {t("between.tap_listen")}
-            </Button>
-          </Notice>
-        </div>
-      )}
-      <div className={styles.centre}>
-        {shown && (
-          <CompassCard
-            site={shown}
-            distanceM={here ? haversineM(here, shown) : null}
-            bearing={here ? bearingDeg(here, shown) : null}
-            heading={blendHeading(heading, position)}
-            weak={position !== null && position.accuracy > MAX_ACCURACY_M}
-            locationOff={status === "denied" || status === "unavailable"}
-            glow={city.glow?.[shown.id] ?? null}
-            connected={city.connected}
-            allVisited={next.allVisited}
+      <Screen
+        demo={demo}
+        dim={dim}
+        onHome={from ? () => navigate(`/${search}`, { state: primer }) : onBack}
+        stage={
+          <MapStage
+            at={shownId}
+            faces={NO_FACES}
+            glow={city.glow}
+            you={here}
+            fallback={shown ? <CardStage site={shown} message={t(shown.is_memorial ? "card.memorial" : "card.closed")} /> : <FlatMap />}
           />
-        )}
-      </div>
-      <div className={styles.actions}>
-        <Button variant="secondary" size="l" block onClick={() => setList(true)}>{t("sites.title")}</Button>
-        <Button
-          variant="secondary"
-          size="l"
-          block
-          onClick={() => (iphone ? setChoose(true) : shown && open(googleMapsUrl(shown)))}
-        >
-          {t("between.open_maps")}
-        </Button>
-      </div>
-    </main>
+        }
+      >
+        <Dock label={t("compass.title")}>
+          {arrival.waiting ? (
+            <DockNote>
+              <ArrivedNotice site={arrival.waiting} onOpen={arrival.open} />
+            </DockNote>
+          ) : audioOff ? (
+            <DockNote>
+              <Notice variant="info" icon="headphones">
+                <Button variant="quiet" onClick={async () => setAudioOff((await unlockAudio()) === "blocked")}>
+                  {t("between.tap_listen")}
+                </Button>
+              </Notice>
+            </DockNote>
+          ) : (
+            notice && <DockNote>{notice}</DockNote>
+          )}
+          {shown && (
+            <>
+              <DockHead name={siteName(shown)} onPrev={() => turn(-1)} onNext={() => turn(1)} prevLabel={t("city.prev")} nextLabel={t("city.next")} />
+              <CompassCard
+                site={shown}
+                distanceM={here ? haversineM(here, shown) : null}
+                bearing={bearing}
+                heading={facing}
+                weak={position !== null && position.accuracy > MAX_ACCURACY_M}
+                locationOff={locationOff}
+                glow={city.glow?.[shown.id] ?? null}
+                connected={city.connected}
+                allVisited={next.allVisited}
+              />
+            </>
+          )}
+          <DockControls
+            left={onBack && <SideButton icon="back" label={from ? t("back_to", { name: siteName(from) }) : t("city.back")} onClick={onBack} />}
+            right={<SideButton icon="walk" label={t("compass.places")} onClick={() => setList(true)} />}
+          >
+            <CompassDial bearing={locationOff ? null : bearing} heading={facing} weak={position !== null && position.accuracy > MAX_ACCURACY_M} />
+          </DockControls>
+          <div className={styles.actions}>
+            {noCompass && (
+              <Button variant="primary" size="l" block onClick={() => void requestCompass().then(setAsked)}>
+                {t("site.compass")}
+              </Button>
+            )}
+            {shown && !remote && (locationOff || weak || demo) && (
+              <Button variant="primary" size="l" block onClick={() => arrival.open(shown)}>
+                {t("place.here_now")}
+              </Button>
+            )}
+            <Button variant="secondary" size="l" block onClick={() => (iphone ? setChoose(true) : shown && open(googleMapsUrl(shown)))}>
+              {t("between.open_maps")}
+            </Button>
+          </div>
+        </Dock>
+      </Screen>
       {list && (
         <SitesList
-          ranked={next.ranked}
+          ranked={places}
           glow={city.glow}
           connected={city.connected}
           allVisited={next.allVisited}
