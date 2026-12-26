@@ -1,0 +1,149 @@
+/* No z-index: the dock is last in the screen, and a sheet or a lens opened from inside it must rise above the bar. */
+.dock {
+  position: absolute;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--dock-max);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-m) var(--space-m) calc(var(--space-s) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: var(--border-divider) solid var(--line);
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+}
+.dock > * { flex: none; }
+.tall { max-height: calc(100% - var(--bar) - env(safe-area-inset-top, 0px)); }
+
+.head { display: flex; align-items: center; gap: var(--space-xs); text-align: center; }
+.edge { flex: none; width: var(--tap-min); }
+.name { flex: 1; min-width: 0; margin: 0; font: var(--type-title); letter-spacing: var(--type-title-tracking); text-wrap: balance; }
+
+.log { margin-top: var(--space-2xs); min-height: 0; max-height: 140px; overflow-y: auto; overscroll-behavior: contain; text-align: center; }
+.log p { margin: 0 auto; max-width: 52ch; font: var(--type-body); text-wrap: pretty; }
+.log .you { margin-bottom: var(--space-2xs); color: var(--text-2); }
+.log .quiet { color: var(--text-2); }
+
+.questions {
+  display: flex;
+  gap: var(--space-xs);
+  margin: var(--space-s) calc(var(--space-m) * -1) 0;
+  padding: 2px var(--space-m) var(--space-2xs);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.questions::-webkit-scrollbar { display: none; }
+.question {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 4px 14px 4px 11px;
+  scroll-snap-align: start;
+  scroll-margin-left: var(--space-m);
+  border: var(--border-control) solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--text);
+  font: 400 1rem/1.25 var(--font-ui);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.question:active,
+.question[aria-pressed="true"] { background: var(--surface-2); }
+
+.controls { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--space-xs); margin-top: var(--space-s); }
+.side {
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 116px;
+  min-height: 76px;
+  padding: 10px var(--space-2xs) 6px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--text);
+  font: 600 0.9375rem/1.2 var(--font-ui);
+  text-align: center;
+  cursor: pointer;
+}
+.side:active { background: var(--surface-2); }
+
+.tray { display: grid; gap: var(--space-xs); margin-top: var(--space-s); }
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  min-height: 52px;
+  padding: 5px var(--space-2xs);
+  border: var(--border-divider) solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 600 0.875rem/1.15 var(--font-ui);
+  text-align: center;
+  cursor: pointer;
+}
+.item:active { background: var(--line); }
+.item svg { width: 20px; height: 20px; color: var(--text-2); }
+
+/* a notice inside the dock takes no more room than it needs */
+.note { margin-bottom: var(--space-xs); }
+.note > div { padding: var(--space-xs) var(--space-s); font: 400 0.9375rem/1.4 var(--font-ui); }
+
+@media (max-width: 380px) { .side { font-size: 0.875rem; } }
+
+/* short screens, such as a phone inside a browser: the photograph keeps its room */
+@media (max-height: 720px) and (max-width: 899px) {
+  .dock { padding-top: 10px; }
+  .name { font-size: 1.5625rem; }
+  .log { min-height: 0; max-height: 78px; margin-top: 2px; }
+  .log p { font-size: 1rem; line-height: 1.5; }
+  .questions { margin-top: var(--space-xs); }
+  .controls { grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr); align-items: center; gap: var(--space-2xs); margin-top: var(--space-xs); }
+  .side { min-height: 60px; padding: 4px 2px; gap: 3px; font-size: 0.875rem; }
+  .side svg { width: 22px; height: 22px; }
+  .tray { gap: 6px; margin-top: 10px; }
+  .item { min-height: 48px; gap: 2px; padding-block: 4px; }
+  .item svg { width: 19px; height: 19px; }
+}
+
+/* a desktop: the dock is a panel at the left */
+@media (min-width: 900px) {
+  .dock, .tall {
+    inset: auto auto var(--space-l) var(--space-l);
+    width: var(--dock-desk);
+    max-height: calc(100% - 112px);
+    padding: var(--space-l);
+    border: var(--border-divider) solid var(--line);
+    border-radius: var(--radius-m);
+  }
+  .log { max-height: 240px; }
+  .questions { flex-direction: column; margin-inline: 0; padding-inline: 0; overflow: visible; }
+  .question { white-space: normal; }
+}
+/* a phone held sideways: the dock stands beside the photograph */
+@media (orientation: landscape) and (max-height: 560px) {
+  .dock, .tall {
+    inset: 0 auto 0 0;
+    width: min(46%, var(--dock-desk));
+    max-height: none;
+    padding: var(--space-s) var(--space-m) calc(var(--space-s) + env(safe-area-inset-bottom, 0px)) calc(var(--space-m) + env(safe-area-inset-left, 0px));
+    border-radius: 0;
+    border-width: 0 1px 0 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .item:hover, .side:hover, .question:hover { background: var(--surface-2); }
+  .item:hover { background: var(--line); }
+}
