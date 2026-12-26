@@ -415,19 +415,18 @@ Purpose: progress around a circle (hold steady, raise lamp, recording time, cand
 
 ### 6.4 RoundControl
 
-Purpose: Talk (hold to talk, or a start/stop toggle in hands-free) and Echo (record toggle). Anatomy: 96px circle (`--tap-round`), 32px icon (mic or stop), a Ring around it at 112px, a text label under it (`--type-label`, always visible).
+Purpose: the lamp of a view, its one main action: Talk (tap to talk), Echo (record toggle), Drop an echo in the river, Walk there. Anatomy: a 96px amber circle (`--tap-round`, fill `--lamp`), 36px icon `--on-lamp`, a level ring around it at 112px, a text label under it (`--type-label`, always visible). On a short phone it is a wide button, 176 × 64px (264px when nothing stands beside it), with the label inside.
 
 | State | Look | Label (en) |
 |---|---|---|
-| idle | fill `--surface-2`, 1.5px `--line-strong` border, mic `--text` | "Hold to talk" / "Tap to record" |
-| pressed or listening | fill `--lamp`, mic `--on-lamp`, level ring scales with mic level | "Listening" |
-| persona speaking | fill `--surface-2`, ring `--lamp` at 40% opacity | "Hold to interrupt" |
+| idle | fill `--lamp`, icon `--on-lamp` | "Tap to talk" / "Tap to record" |
+| listening | fill `--lamp`, level ring scales with mic level | "Listening" |
+| persona speaking | fill `--surface-2`, icon `--lamp`, ring `--lamp` at 45% opacity | "Tap to interrupt" |
 | connecting | fill `--surface-2`, spinner inside | "Connecting" |
 | recording | fill `--surface-2`, stop icon `--text`, Ring fills over 20 s, `--danger` dot and seconds above | "Recording, 14 s left" |
 | disabled | fill `--surface-2`, icon `--text-3`, no ring | reason in the label ("Microphone is off") |
-| error | idle look | Notice explains |
 
-Keyboard: Space or Enter held acts as hold; in toggle mode, press toggles. Hold is never the only way: Talk offers a "Hands-free" switch (secondary button that toggles `aria-pressed`) that turns the control into tap to start / tap to end.
+In a live conversation one tap opens the microphone and the talk then flows by itself: the microphone closes while the place speaks and opens again when it has finished. A tap while it speaks interrupts; a tap while it listens closes the microphone. Holding for 400 ms or longer is hold to talk: the microphone closes when the finger leaves. Space and Enter act the same.
 
 ### 6.5 GlowMark
 
@@ -465,7 +464,7 @@ Purpose: content over a station without leaving it: sites list, archive image, "
 
 ### 6.9 SiteRow
 
-Purpose: one site in the sites list. Anatomy, left to right: GlowMark S, then name (`--type-body` 600 `--text`) over a meta line (`--type-meta` `--text-2`: "220 m, about 3 min walk"), then a reason tag when it is the suggestion ("Suggested: going dark", `--type-meta` `--lamp`). Whole row is one button, min-height 64px, padding `--space-m`, divider 1px `--line` between rows. States: default; pressed fill `--surface-2`; current site shows "You are here" instead of the distance; no position shows no distance line ("Distance unknown"). Memorial row: the word "Memorial" replaces the GlowMark; it can be the suggestion (the next-site score treats it like any site), but its tag is always "Suggested: nearest", never "going dark".
+Purpose: one site in the sites list. Anatomy, left to right: GlowMark S, then name (`--type-body` 600 `--text`) over a meta line (`--type-meta` `--text-2`: "220 m, about 3 min walk"), then a reason tag when it is the suggestion ("Suggested: going dark", `--type-meta` `--lamp`). Whole row is one button, min-height 64px, padding `--space-m`, divider 1px `--line` between rows. States: default; pressed fill `--surface-2`; current site shows "You are here" instead of the distance; no position shows no distance line ("Distance unknown"). The three bridges follow the sites, with the word "Bridge" ("Pod") in place of the GlowMark; LAMPA never suggests one. Memorial row: the word "Memorial" replaces the GlowMark; it can be the suggestion (the next-site score treats it like any site), but its tag is always "Suggested: nearest", never "going dark".
 
 ### 6.10 Captions
 
@@ -473,7 +472,9 @@ Purpose: what the persona and the visitor said during Talk. Anatomy: persona nam
 
 ### 6.11 ColourLens
 
-Purpose: read a colour from the rear camera. Anatomy: full-bleed camera video; `--scrim` over everything outside a circle; the lens circle `min(72vw, 300px)` diameter, centred horizontally, centre at 42% of the viewport height; inside the lens the live image plus a colour disk (40% of the lens) filled with the current reading; a Ring around the lens (hold steady 2 s); the mini RoseWindow S in the top-right corner under the top bar; the instruction line under the lens (`--type-lead`); under it a 24px swatch square (radius 4px, 1.5px `--line-strong` border) of the current reading with the colour's name beside it (`--type-label` `--text`, from 2.4, in the UI language, updated with each reading).
+Purpose: read a colour from the rear camera, always the camera first. Anatomy: the camera video over the whole screen (beside the dock on a sideways phone and on a desktop); `--scrim` over everything outside a circle; the lens circle, at most 300px, in the middle of the room above the dock; inside the lens the live image plus a colour disk filled with the current reading; a Ring around the lens (hold steady 2 s); the RoseWindow S at the right end of the bar; in the dock the instruction line and a swatch of the current reading with the colour's name beside it (from 2.4, in the UI language, updated with each reading).
+
+Without a camera (not allowed, or none on the device) the old photograph of the place takes its place, whole, never cropped: a tap or the arrow keys choose a colour on it, and "Catch it" sends that colour. A place without photographs shows only the text.
 
 | State | What shows | Text (en) |
 |---|---|---|
@@ -485,23 +486,21 @@ Purpose: read a colour from the rear camera. Anatomy: full-bleed camera video; `
 | caught, window complete | mini window flare | "You completed the window." |
 | sending failed | caught state kept, Notice | "Not sent yet. Trying again." |
 | rate limited | lens dimmed, Ring hidden | "You have given this window enough colours for now. Try another site." |
-| camera denied | lens `--surface-2`, no video | see 7.5 |
+| camera denied or missing | the old photograph with a ring on the chosen spot | "The camera is not allowed. Tap the old photograph to choose a colour from it." |
 | remote mode | mini window is the Gallery window | "Your colour is in the Gallery window." |
 
-### 6.12 CompassCard
+### 6.12 Compass
 
-Purpose: glanceable direction and distance to the chosen site. Anatomy, top to bottom: the compass arrow (120px, `--lamp`), distance (`--type-numeral` `--text`), site name (`--type-title`), GlowMark M, the landmark hint (`--type-body` `--text-2`, one sentence from the site content). Arrow rotation is relative bearing (bearing to site minus heading). States:
+Purpose: glanceable direction and distance to the chosen place. It stands in the dock, under the map. Anatomy, top to bottom: the name between two arrow buttons (previous and next place), distance (`--type-numeral`), GlowMark S with the direction in words, one line of text, then the dial. The dial is an old compass: a ring with a tick every 15 degrees and N, E, S, W (N in `--lamp`), and an arrow in `--lamp`. The ring turns with the phone; the arrow points at the place (bearing to the place minus heading).
 
-| State | Arrow | Distance | Extra line |
+| State | Dial | Distance | Line |
 |---|---|---|---|
-| tracking | rotates | "220 m" | none |
-| no compass (denied or unsupported) | hidden | "220 m" | "To the north-east" (from absolute bearing, eight directions) |
-| weak position (accuracy over 60m, fix ignored) | last arrow at 40% opacity | "about 300 m" | "Finding your position" |
-| no position | hidden | "Distance unknown" | "Location is off. Use Open in Maps or pick from the list." |
-| arriving (inside the geofence) | replaced by a GlowMark L | "Here" | "{Site} is waking." |
-| memorial chosen | rotates as usual | "220 m" | the word "Memorial" instead of the GlowMark; the extra line reads "A place of remembrance. Listening and candles only." |
-| arriving at the memorial | hidden | "Here" | none; the memorial view opens |
-| lantern (10 s without touch) | opacity 0.6, everything else 0.6 | stays | tap anywhere restores 1.0 in `--dur-fast` |
+| tracking | ring turns, arrow points | "220 m" | "Hold the phone flat and follow the arrow. The place opens when you arrive." |
+| no compass (denied or unsupported) | north up, no arrow; a dot on the rim at the place's bearing | "220 m" | "The place opens when you arrive."; the button "Use the compass" when it was refused |
+| weak position (accuracy over 60m, fix ignored) | last arrow at 40% opacity | the last one | "Finding your position" |
+| no position | no arrow, no dot | "Distance unknown" | "Location is off. Use Open in Maps, then tap I am here now." |
+| memorial chosen | as usual | "220 m" | the word "Memorial" instead of the GlowMark; "A place of remembrance. Listening and candles only." |
+| lantern (10 s without touch) | the whole view at 0.6 | stays | the first tap only brings the light back, in `--dur-fast` |
 
 In the lantern state the arrow (`--lamp` at 60% on `--bg`) still measures above 3:1 and the distance numeral above 4.5:1. The accessible text is updated at most every 10 s: "Muzeul MX Corneliu Miklosi, 220 metres, ahead and slightly left".
 
@@ -565,11 +564,13 @@ CandleMarks (the memorial on `/pulse`): a ChartCard titled "Candles at the Metro
 
 ### 6.20 TopBar
 
-Purpose: orientation and exit on phone sub-views and the console header. Phone: height 56px plus top safe area, `--bg` (no fill change), left a back icon button (48px, `aria-label="Back to {Site}"`), centre the site name in `--type-label` `--text-2` (only on station views), right the DemoBadge slot. Console: 64px, `--surface`, wordmark left, tabs centre-left, signed-in email (`--type-meta` `--text-2`) and a quiet "Sign out" right.
+Phone: there is no bar with a back button any more. The Bar lies over the stage: the wordmark at the left, which leads back to the whole city, then the DemoBadge, and at the right end what the view needs: "City window" on the first screen, the RoseWindow S at a place, the lamp count during a talk. Every view closes with its own button in the dock ("Back to {Site}").
+
+Console: 64px, `--surface`, wordmark left, tabs centre-left, signed-in email (`--type-meta` `--text-2`) and a quiet "Sign out" right.
 
 ### 6.21 DemoBadge
 
-Purpose: tell judges the position is simulated. Shown on every phone view when `?demo=1`. A `--surface-2` rounded rectangle (`--radius-s`), `--type-meta` `--text`: "Demo position". Not interactive. Screen readers read it as part of the top bar.
+Purpose: tell judges the position is simulated. Shown beside the wordmark on every phone view when `?demo=1`. A `--surface-2` rounded rectangle (`--radius-s`), `--type-meta` `--text`: "Demo position". Not interactive. Screen readers read it as part of the top bar.
 
 ### 6.22 Candle (memorial)
 
@@ -590,6 +591,24 @@ Stillness uses motion only: the phone counts as still while the rotation rate st
 Purpose: one narrated, sourced testimony at the memorial. Anatomy, stacked: title (`--type-body` 600 `--text`, for example "The night of 17 December"); a meta line "Narrated, 2:40" (`--type-meta` `--text-2`); a source line "Source: {source name, year}" (`--type-meta` `--text-2`, and a link when the source has a URL); a play/pause Button (icon variant) at the left of the title. While playing, the narration text appears under the item in `--type-body` `--text` (max 65ch), and the play button becomes pause with the elapsed time "0:42 / 2:40" (tabular). Item padding `--space-m`, 1px `--line` divider between items, no card.
 
 States: ready; loading (button disabled with spinner, "Loading"); playing; paused (keeps position); ended (back to ready, text stays visible); error ("This testimony did not load. The text is below." and the narration text shown). Only one testimony plays at a time; starting another pauses the current one. The play button is named "Play testimony: {title}". The narrator is labelled once at the top of the list: "Read by a narrator. AI voice." Sources are always visible, never behind a tap.
+
+### 6.24 Screen and Dock
+
+Purpose: the one layout of every phone view. The **Screen** is the stage (map, card or camera), the Bar over it, and the Dock last, so that focus reads bar, then dock. The **Dock** (`--surface`, top corners `--radius-m`) holds, top to bottom: a Notice, the name (`--type-title`, between arrow buttons where there is a next place), the line or the captions, the questions to tap, the RoundControl between two side buttons (24px icon over a label), the LampCall, and the tray: every other thing that can be done here, each a named button of at least 48px in three or four columns. Nothing is behind a "More" button. The dock grows with its content to 72% of the screen and then scrolls up and down; the stage always knows the room that is left (`dock/dockRect.ts`) and keeps the photograph inside it.
+
+### 6.25 MapStage
+
+Purpose: the city of 1884 on a table: a paper map with the Bega, the lamp streets and one stand per place, in low lamplight (three.js, drawn only when something changes). On each stand is a card. Closed: the back of an old postcard, addressed to the place, "Opens when you arrive". Open or visited: a cabinet card with the photograph, its year and its source. The photographs are flat prints; the cards never move by themselves. Glow, the lamps lit today and the candles are points of light on the map; the visitor is a small brass counter.
+
+The camera moves only when a place is chosen. Names are real buttons laid beside the cards so that none overlap. Without WebGL the FlatMap (a drawing with the same buttons) and the card alone take its place. Reduced motion: the camera cuts instead of flying.
+
+### 6.26 LampCall
+
+Purpose: the story of LAMPA as a button, second only to Talk, on the first screen, at every place and at the bridges, never at the memorial. Anatomy: a warm bordered row under the lamp, full width: lamp icon, "Light a lamp of 1884" (`--font-display`), "{n} of 731 lit again today", an arrow, and along the bottom edge a line that fills with the lamps lit today. After an answer or a talk it reads "Now light your lamp of 1884", with one flicker; after the visitor has lit one, "You lit a lamp of 1884". At a lamp site it opens Raise a lamp (7.7); elsewhere it opens the sheet "The lamps of 1884" with the story, the counter, "Walk to {Site}" and "See and hear the 1884 moment".
+
+### 6.27 YearPicker
+
+Purpose: the years of a place. A column of buttons at the left of the stage (a row under the card on a desktop), one per photograph, oldest first, the chosen one filled `--text`. In AR the last one is "Today". Radio buttons for a screen reader; arrow keys move between them.
 
 ---
 
