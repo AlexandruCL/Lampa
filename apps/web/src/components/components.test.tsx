@@ -33,7 +33,10 @@ describe("components", () => {
   });
 
   it("every icon name renders a path", () => {
-    const names: IconName[] = ["back", "close", "play", "pause", "stop", "mic", "check", "alert", "headphones"];
+    const names: IconName[] = [
+      "back", "next", "close", "play", "pause", "stop", "mic", "check", "alert", "headphones", "keyboard", "walk", "here",
+      "lamp", "window", "echo", "bell", "brush", "book", "years", "voice", "river", "sound",
+    ];
     for (const name of names) expect(html(<Icon name={name} />)).toMatch(/<path d="M[^"]+"/);
   });
 });
