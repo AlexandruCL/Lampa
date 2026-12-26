@@ -1,0 +1,21 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 var(--space-s) 0 var(--space-xs);
+  border: var(--border-control) solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--type-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pill svg { color: var(--lamp); }
+button.pill { cursor: pointer; }
+button.pill:active { background: var(--surface-2); }
+.of, .old { color: var(--text-2); font-weight: 400; }
+.old { font: var(--type-meta); }
+@media (max-width: 400px) { .old { display: none; } }

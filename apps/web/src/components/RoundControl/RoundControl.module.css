@@ -1,4 +1,4 @@
-.root { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-s); }
+.root { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-s); }
 .status {
   display: inline-flex;
   align-items: center;
@@ -14,10 +14,11 @@
 .level { position: absolute; inset: 0; }
 .level {
   box-sizing: border-box;
-  border: var(--border-control) solid var(--line-strong);
-  border-radius: var(--radius-round);
+  border: 3px solid transparent;
+  border-radius: 56px;
   opacity: 0;
 }
+/* the lamp is lit while it waits for a tap, and dims to glass when the place has the word */
 .button {
   position: relative;
   width: var(--tap-round);
@@ -26,23 +27,27 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  border: var(--border-control) solid var(--line-strong);
-  border-radius: var(--radius-round);
-  background: var(--surface-2);
-  color: var(--text);
+  border: 0;
+  border-radius: 48px;
+  background: var(--lamp);
+  color: var(--on-lamp);
   cursor: pointer;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   transition:
-    background-color var(--dur-press) var(--ease-out),
-    color var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
     transform var(--dur-press) var(--ease-out);
 }
-.button:active { transform: scale(var(--press-scale)); }
-.listening .button { background: var(--lamp); border-color: var(--lamp); color: var(--on-lamp); }
-.listening .level { opacity: 1; }
-.speaking .level { opacity: 0.4; border-width: 6px; border-color: var(--lamp); }
+.button:active { transform: scale(var(--press-scale)); background: var(--lamp-pressed); }
+.listening .level { opacity: 1; border-color: var(--lamp); }
+.speaking .button,
+.connecting .button,
+.recording .button,
+.disabled .button { background: var(--surface-2); color: var(--text); }
+.speaking .button { color: var(--lamp); }
+.speaking .level { opacity: 0.45; border-color: var(--lamp); }
 .button:disabled { color: var(--text-3); cursor: default; transform: none; }
 .label { font: var(--type-label); color: var(--text); text-align: center; max-width: 16rem; }
 
@@ -56,6 +61,32 @@
   animation: lampa-spin 800ms linear infinite;
 }
 @keyframes lampa-spin { to { transform: rotate(360deg); } }
+
+.dock { gap: var(--space-2xs); }
+.dock .label { width: max-content; max-width: 74vw; }
+/* a short phone: the photograph keeps its room, so the lamp lies down and carries its words */
+@media (max-height: 720px) and (max-width: 899px) {
+  .dock { width: 176px; }
+  .dock .dial { width: 176px; height: 64px; }
+  .dock .level { inset: -5px; border-radius: 38px; }
+  .dock .button { width: 100%; height: 64px; border-radius: 32px; place-items: center start; padding-left: 17px; }
+  .dock .button svg { width: 32px; height: 32px; }
+  .dock .label {
+    position: absolute;
+    inset: 0 12px 0 57px;
+    width: auto;
+    max-width: none;
+    display: grid;
+    align-content: center;
+    text-align: left;
+    color: var(--on-lamp);
+    pointer-events: none;
+  }
+  .dock.speaking .label,
+  .dock.connecting .label,
+  .dock.recording .label { color: var(--text); }
+  .dock.disabled .label { color: var(--text-3); }
+}
 
 /* DESIGN.md 5.6: no scale; the word "Listening" carries the state */
 @media (prefers-reduced-motion: reduce) {

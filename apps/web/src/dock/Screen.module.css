@@ -1,0 +1,29 @@
+.screen { position: fixed; inset: 0; overflow: hidden; background: var(--bg); color: var(--text); }
+.stage { position: absolute; inset: 0; z-index: -2; } /* below the tint of set_light, which lies at -1 */
+.bar {
+  position: absolute;
+  z-index: var(--z-topbar);
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: calc(var(--space-s) + env(safe-area-inset-top, 0px)) var(--space-m) 0;
+  pointer-events: none;
+}
+.bar > * { pointer-events: auto; }
+.gap { flex: 1; pointer-events: none; }
+.mark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2xs);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 1.625rem/1 var(--font-display);
+  letter-spacing: var(--wordmark-tracking);
+}
+button.mark { cursor: pointer; }
+@media (min-width: 900px) { .bar { padding: 20px var(--space-l) 0; } }
+/* a phone held sideways: the dock stands at the left, the bar over the rest */
+@media (orientation: landscape) and (max-height: 560px) { .bar { left: min(46%, var(--dock-desk)); } }

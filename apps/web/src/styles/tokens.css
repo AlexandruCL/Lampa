@@ -39,6 +39,11 @@
   --scrim: rgba(14, 18, 26, 0.80);
   --backdrop: rgba(14, 18, 26, 0.72);
 
+  /* 2.1 Paper: the 1884 cabinet cards and postcards. Only on the stage above the dock, never on a control. */
+  --card: #E4D6BA;
+  --card-edge: #CDBB98;
+  --card-line: rgba(43, 31, 14, 0.55);
+
   /* 3.1 Families */
   --font-ui: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Piazzolla", Georgia, "Times New Roman", serif;
@@ -96,6 +101,9 @@
 
   /* 4.5 Layout */
   --column-wide: 560px;
+  --bar: 60px;
+  --dock-max: 72%;
+  --dock-desk: 412px;
 
   /* 4.6 Tap targets */
   --tap-min: 48px;
@@ -144,8 +152,11 @@ html {
   font: var(--type-body);
 }
 
+/* A page scrolls up and down only: nothing in the app is reached by a sideways swipe. */
 body {
   margin: 0;
+  overflow-x: clip;
+  touch-action: pan-y pinch-zoom;
 }
 
 button,

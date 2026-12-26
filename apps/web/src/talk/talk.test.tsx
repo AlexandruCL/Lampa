@@ -53,7 +53,12 @@ describe("TapToAsk", () => {
 describe("Captions", () => {
   it("shows the empty state with the site name", () => {
     const out = renderToStaticMarkup(<Captions name="Piața Unirii" lines={[]} timeUp={false} tapToAsk={false} />);
-    expect(out).toContain("Piața Unirii is listening. Hold the button and ask anything.");
+    expect(out).toContain("Piața Unirii is listening. Ask anything.");
+  });
+
+  it("says that the place is waking while the session connects", () => {
+    const out = renderToStaticMarkup(<Captions name="Piața Unirii" lines={[]} timeUp={false} tapToAsk={false} connecting />);
+    expect(out).toContain("Piața Unirii is waking up to talk to you.");
   });
 
   it("fallback and timeup show the tap-a-question empty state", () => {

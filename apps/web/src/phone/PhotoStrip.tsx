@@ -2,13 +2,12 @@ import { LANG, t } from "../i18n/t";
 import { photosFor } from "./photos";
 import styles from "./PhotoStrip.module.css";
 
-/** A swipeable strip of the site's historical photos; renders nothing when the site has none. */
+/** The site's historical photos one under the other, so that nothing has to be swiped; renders nothing when the site has none. */
 export function PhotoStrip({ siteId }: { siteId: string }) {
   const photos = photosFor(siteId);
   if (photos.length === 0) return null;
   return (
-    // tabIndex: a scrollable region must be reachable by keyboard
-    <ul className={styles.strip} aria-label={t("photos.label")} tabIndex={0}>
+    <ul className={styles.strip} aria-label={t("photos.label")}>
       {photos.map((p) => (
         <li key={p.file} className={styles.item}>
           <figure className={styles.figure}>

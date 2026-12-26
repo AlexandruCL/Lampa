@@ -2,6 +2,7 @@
   --lens: min(72vw, 300px);
   position: fixed;
   inset: 0;
+  z-index: var(--z-notice); /* over the bar when Talk opens it from inside the dock */
   overflow: hidden;
   background: var(--bg);
   animation: open var(--dur-base) var(--ease-out);

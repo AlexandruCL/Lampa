@@ -1,0 +1,26 @@
+.row { position: absolute; display: flex; justify-content: center; pointer-events: none; }
+.years {
+  display: flex;
+  max-width: calc(100% - var(--space-l));
+  padding: 2px;
+  border: var(--border-divider) solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  pointer-events: auto;
+}
+.year {
+  min-width: 60px;
+  min-height: 44px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-2);
+  font: 600 1.0625rem/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.year[aria-checked="true"] { background: var(--text); color: var(--bg); }
+.column { align-items: center; padding-top: env(safe-area-inset-top, 0px); }
+.column .years { flex-direction: column; max-width: none; }
+.column .year { min-width: 64px; min-height: 40px; padding: 0 6px; font-size: 1rem; }

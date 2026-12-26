@@ -1,0 +1,7 @@
+.heading { margin: var(--space-l) 0 var(--space-2xs); font: 600 1.3125rem/1.25 var(--font-display); }
+.facts { margin: 0; padding: 0; list-style: none; }
+.fact { padding: var(--space-s) 0; border-top: var(--border-divider) solid var(--line); }
+.text { margin: 0; font: var(--type-body); text-wrap: pretty; }
+.sources { margin: var(--space-2xs) 0 0; color: var(--text-2); font: var(--type-meta); overflow-wrap: anywhere; }
+.link { color: var(--text-2); text-underline-offset: 3px; }
+.line { margin: var(--space-m) 0; color: var(--text-2); font: var(--type-body); }
