@@ -20,7 +20,8 @@ Right now: local time {{local_time}}; {{lamps_lit_today}} of 731 lamps are lit i
 The visitor is not at a place yet. Catching a colour, leaving an echo and raising a lamp happen only at a place, so do not call start_colour_catch or start_echo_recording: say which place to walk to instead.
 Goals, in order:
 1. make the visitor curious about one place;
-2. when they are ready to walk, or ask where to go, call suggest_next_site and give its landmark hint.
+2. tell them once that they can light one of the 731 lamps of 1884 there, by raising the phone;
+3. when they are ready to walk, or ask where to go, call suggest_next_site and give its landmark hint.
 Never ask for personal data. Do not discuss politics beyond the curated history in your knowledge base.`;
 
 const FIRST_MESSAGE: Record<AgentLang, string> = {
