@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { ThroughYears } from "../ar/ThroughYears";
 import { caughtClink, readingTone, windowChord } from "../audio/note";
 import { unlockAudio } from "../audio/context";
 import { useBed } from "../audio/useBed";
@@ -39,7 +40,7 @@ import { Between } from "./Between";
 import { ColourLens } from "./ColourLens";
 import { EchoRecorder } from "./EchoRecorder";
 import { GlowMark } from "./GlowMark";
-import { lampAt, listensToRiver, mainOf, offersOf, type Main, type Offer } from "./offers";
+import { hasYears, lampAt, listensToRiver, mainOf, offersOf, type Main, type Offer } from "./offers";
 import { PaintLight } from "./PaintLight";
 import { applyPane, emptyWindow } from "./panes";
 import { firstPhoto, stagePhotos, yearLabels } from "./photos";
@@ -66,7 +67,7 @@ const MAIN: Record<Main, { icon: IconName; label: Key }> = {
   next: OFFER.next,
 };
 
-type View = "site" | "lens" | "echo" | "between" | "talk" | "lamp" | "paint" | "bells";
+type View = "site" | "ar" | "lens" | "echo" | "between" | "talk" | "lamp" | "paint" | "bells";
 type Props = { site: PhoneSite; demo: boolean; remote: boolean; notice?: ReactNode; primer: PrimerResult; arrived: boolean };
 
 /** A place that is open (DESIGN.md 7.2): its photograph above, and the dock with the lamp that talks to it. */
@@ -150,7 +151,8 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
   };
   const back = () => setView("site");
   // Each opens its sensor inside the tap: iOS asks only there.
-  const openCamera = (to: "lens" | "paint") => {
+  const openCamera = (to: "lens" | "paint" | "ar") => {
+    if (to === "ar") void requestCompass(); // the photograph follows the way the phone is held
     setCamera(openRearCamera());
     go(to);
   };
@@ -214,6 +216,7 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
       />
     );
   }
+  if (view === "ar" && camera) return <ThroughYears site={site} demo={demo} camera={camera} onBack={back} />;
   if (view === "paint" && camera) return <PaintLight site={site} demo={demo} camera={camera} onBack={back} />;
   if (view === "echo") return <EchoRecorder site={site} demo={demo} prompt={echoPrompt} onBack={back} />;
   if (view === "between") {
@@ -225,7 +228,9 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
   if (view === "bells") return <Bells site={site} demo={demo} motion={motion} bell={live.bell} harmony={live.harmony} onBack={back} />;
 
   const main = mainOf(site);
-  const tray: TrayItem[] = offersOf(site, remote).map((o) => ({ id: o, icon: OFFER[o].icon, label: t(OFFER[o].label), onPress: act[o] }));
+  // the left of the lamp shows the place through the years; from afar, its photographs and facts
+  const side = main !== "talk" || photos.length === 0 ? null : hasYears(site, remote) ? "ar" : "about";
+  const tray: TrayItem[] = offersOf(site, remote).filter((o) => o !== side).map((o) => ({ id: o, icon: OFFER[o].icon, label: t(OFFER[o].label), onPress: act[o] }));
   const talking = view === "talk" && mic !== null;
   const line = arrivedLine
     ? t("site.waking", { name })
@@ -315,7 +320,13 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
             {main === "talk" && <DockQuestions questions={questions} playing={answers.playing} onTap={(id) => answers.ask(questions.find((q) => q.id === id)!)} />}
             <DockControls
               right={main === "talk" && <SideButton icon="keyboard" label={t("talk.type")} onClick={() => talk(true)} />}
-              left={main === "talk" && photos.length > 0 && <SideButton icon="book" label={t("site.about")} onClick={act.about} />}
+              left={
+                side === "ar" ? (
+                  <SideButton icon="years" label={t("site.ar")} onClick={() => openCamera("ar")} />
+                ) : (
+                  side && <SideButton icon="book" label={t("site.about")} onClick={act.about} />
+                )
+              }
             >
               <RoundControl dock state="idle" icon={MAIN[main].icon} label={t(MAIN[main].label)} onTap={act[main]} />
             </DockControls>
@@ -330,7 +341,7 @@ export function SiteView({ site, demo, remote, notice, primer, arrived }: Props)
                 }}
               />
             )}
-            <DockTray items={main === "talk" && photos.length > 0 ? tray.filter((i) => i.id !== "about") : tray} />
+            <DockTray items={tray} />
           </>
         )}
       </Dock>

@@ -1,4 +1,5 @@
 import { BRIDGES, isBridge, type PhoneSite } from "../sites/sites";
+import { photosFor } from "./photos";
 
 /** What can be done at a place, apart from its main button. The order is the order in the tray. */
 export type Offer = "colours" | "echo" | "bells" | "about" | "paint" | "next";
@@ -21,6 +22,9 @@ export function mainOf(site: PhoneSite): Main {
 
 /** The lamps of 1884 are not in the tray: they have a button of their own (LampCall). null: this place does not speak of them. */
 export const lampAt = (site: PhoneSite, remote: boolean): "raise" | "story" | null => (site.is_memorial ? null : site.lamp && !remote ? "raise" : "story");
+
+/** The old photographs over the live camera: on the spot, at a place that has photographs of its own. */
+export const hasYears = (site: PhoneSite, remote: boolean): boolean => !remote && !site.is_memorial && !isBridge(site) && photosFor(site.id).length > 0;
 
 /** The bells need the visitor on the spot, so a remote visit leaves them out. */
 export function offersOf(site: PhoneSite, remote: boolean): Offer[] {
