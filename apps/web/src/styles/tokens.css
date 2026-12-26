@@ -152,8 +152,11 @@ html {
   font: var(--type-body);
 }
 
+/* A page scrolls up and down only: nothing in the app is reached by a sideways swipe. */
 body {
   margin: 0;
+  overflow-x: clip;
+  touch-action: pan-y pinch-zoom;
 }
 
 button,
