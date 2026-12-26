@@ -1,25 +1,23 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { getAudioContext, unlockAudio } from "../audio/context";
-import { arrive } from "../audio/nav";
 import { useNavAudio } from "../audio/useNavAudio";
 import { useWhispers } from "../audio/useWhispers";
 import { Button, Notice } from "../components";
 import { siteName, t } from "../i18n/t";
-import { track } from "../events";
 import { bearingDeg, haversineM } from "../geo/geo";
 import { MAX_ACCURACY_M, type Fix } from "../geo/geofence";
-import { hasArrived } from "../nav/arrival";
 import { appleMapsUrl, googleMapsUrl, isIPhone } from "../nav/maps";
 import { suggestNext } from "../nav/score";
+import { useArrival } from "../nav/useArrival";
 import { visitedSites } from "../nav/visited";
 import { readDemo } from "../sensors/demo";
 import { blendHeading } from "../sensors/heading";
 import type { PrimerResult } from "../sensors/primer";
 import { useCompass } from "../sensors/useCompass";
-import { useGeofence } from "../sensors/useGeofence";
 import { useGeolocation } from "../sensors/useGeolocation";
 import { CITY, findSite, SITES, type PhoneSite } from "../sites/sites";
+import { ArrivedNotice } from "./ArrivedNotice";
 import styles from "./Between.module.css";
 import { CompassCard } from "./CompassCard";
 import { DemoBadge } from "./DemoBadge";
@@ -36,7 +34,7 @@ type BetweenProps = {
   notice?: ReactNode; // the location-denied Notice of 7.1
   onBack?: () => void;
   onTarget?: (siteId: string) => void; // Patrick: the beacon follows the chosen site
-  onArrive?: (siteId: string) => void; // Patrick: the arrival chime; never called for the memorial
+  skip?: string; // on "/": the place the visitor has just stepped back from
   initialTarget?: string; // the site suggest_next_site chose; used as the first targetId
 };
 
@@ -45,13 +43,12 @@ const LANTERN_MS = 10000;
 const open = (url: string) => window.open(url, "_blank", "noopener");
 
 /** Between sites (DESIGN.md 7.8). */
-export function Between({ from, primer, demo, remote, notice, onBack, onTarget, onArrive, initialTarget }: BetweenProps) {
+export function Between({ from, primer, demo, remote, notice, onBack, onTarget, skip, initialTarget }: BetweenProps) {
   const { search } = useLocation();
   const navigate = useNavigate();
   const injected = demo ? readDemo(search, from?.id) : null;
   const { position, status } = useGeolocation(injected);
   const { heading } = useCompass(injected && new URLSearchParams(search).has("heading") ? injected : null);
-  const fence = useGeofence(position, from?.id);
   const city = useCityGlow();
 
   // The last fix good enough for distance, bearing and score.
@@ -74,20 +71,15 @@ export function Between({ from, primer, demo, remote, notice, onBack, onTarget, 
     if (shownId) onTarget?.(shownId);
   }, [shownId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const arrivedOnce = useRef(false);
-  const arrived = !remote && shown !== null && hasArrived(fence, shown.id, from?.id ?? null);
-  useEffect(() => {
-    if (!arrived || !shown || arrivedOnce.current) return;
-    arrivedOnce.current = true;
-    arrive(shown.id, shown.is_memorial);
-    if (!shown.is_memorial) {
-      track("arrived", shown.id);
-      navigator.vibrate?.([30, 60, 30]);
-      onArrive?.(shown.id);
-    }
-    navigate(`/s/${shown.id}${search}`, { state: { ...primer, arrived: true } });
-  }, [arrived]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  // A place on the way opens too, unless the visitor chose another one: then it only says so.
+  const arrival = useArrival({
+    position,
+    fromId: from?.id ?? skip,
+    busy: (at) => targetId !== null && at.id !== targetId,
+    off: remote,
+    compass: true,
+    primer,
+  });
   // Back from another app: the AudioContext may have been suspended.
   const [audioOff, setAudioOff] = useState(false);
   useEffect(() => {
@@ -156,6 +148,11 @@ export function Between({ from, primer, demo, remote, notice, onBack, onTarget, 
         <div className={styles.top}>{demo && <DemoBadge />}</div>
       )}
       {notice && <div className={styles.notice}>{notice}</div>}
+      {arrival.waiting && (
+        <div className={styles.notice}>
+          <ArrivedNotice site={arrival.waiting} onOpen={arrival.open} />
+        </div>
+      )}
       {audioOff && (
         <div className={styles.notice}>
           <Notice variant="info" icon="headphones">

@@ -7,7 +7,7 @@ type Props = {
   children: ReactNode;
   action?: { label: string; onClick: () => void };
 } & (
-  | { variant: "info"; icon?: "headphones" }
+  | { variant: "info"; icon?: "headphones" | "here" }
   | { variant: "error" | "connection"; icon?: never }
 );
 

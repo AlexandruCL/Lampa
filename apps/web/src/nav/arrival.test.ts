@@ -1,21 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { hasArrived } from "./arrival";
+import { arrivedAt } from "./arrival";
 
-describe("hasArrived", () => {
-  it("entering the chosen site arrives", () => {
-    expect(hasArrived({ insideId: "mx" }, "mx", "unirii")).toBe(true);
+describe("arrivedAt", () => {
+  it("entering any place arrives", () => {
+    expect(arrivedAt({ insideId: "mx" }, "unirii")).toBe("mx");
+    expect(arrivedAt({ insideId: "mx" }, undefined)).toBe("mx");
   });
 
-  it("being inside another site does not arrive", () => {
-    expect(hasArrived({ insideId: "victoriei" }, "mx", "unirii")).toBe(false);
-    expect(hasArrived({ insideId: null }, "mx", "unirii")).toBe(false);
+  it("being outside every place does not", () => {
+    expect(arrivedAt({ insideId: null }, "unirii")).toBeNull();
+    expect(arrivedAt({ insideId: null }, undefined)).toBeNull();
   });
 
-  it("the site just left never arrives", () => {
-    expect(hasArrived({ insideId: "unirii" }, "unirii", "unirii")).toBe(false);
-  });
-
-  it("no site just left still arrives", () => {
-    expect(hasArrived({ insideId: "mx" }, "mx", null)).toBe(true);
-  });
+  it("the place just left never arrives", () => expect(arrivedAt({ insideId: "unirii" }, "unirii")).toBeNull());
 });
