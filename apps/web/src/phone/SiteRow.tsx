@@ -1,6 +1,7 @@
 import { siteName, t } from "../i18n/t";
 import { metaLine } from "../nav/format";
 import type { Ranked } from "../nav/score";
+import { isBridge } from "../sites/sites";
 import styles from "./SiteRow.module.css";
 import { GlowMark } from "./GlowMark";
 
@@ -26,6 +27,8 @@ export function SiteRow({ entry, glow, connected, here, remote, allVisited = fal
     <button type="button" className={styles.row} onClick={onPick}>
       {site.is_memorial ? (
         <span className={styles.memorial}>{t("memorial.word")}</span>
+      ) : isBridge(site) ? (
+        <span className={styles.memorial}>{t("sites.bridge")}</span>
       ) : (
         <GlowMark siteName={siteName(site)} glow={glow} connected={connected} size="s" />
       )}
