@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Ring } from "../components";
+import { Dock, DockHead } from "../dock/Dock";
+import { Bar } from "../dock/Screen";
 import { siteName, t } from "../i18n/t";
 import { PAINT_MS, startTrail } from "../paint/stack";
 import { openRearCamera, stopCamera, type CameraResult } from "../sensors/camera";
 import type { PhoneSite } from "../sites/sites";
+import { useFree } from "../stage/useFree";
 import styles from "./PaintLight.module.css";
-import { TopBar } from "./TopBar";
 
 type Props = { site: PhoneSite; demo: boolean; camera: Promise<CameraResult>; onBack: () => void };
 
@@ -23,6 +25,7 @@ export function PaintLight({ site, demo, camera, onBack }: Props) {
   const [progress, setProgress] = useState<number | null>(null); // null while not painting
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState<string | null>(null);
+  const free = useFree();
   const name = siteName(site);
 
   useEffect(() => {
@@ -121,12 +124,20 @@ export function PaintLight({ site, demo, camera, onBack }: Props) {
 
   return (
     <div className={styles.view}>
-      <TopBar siteName={name} onBack={onBack} demo={demo} />
-      {live && <video ref={setVideo} className={styles.media} autoPlay muted playsInline onLoadedData={() => setHasData(true)} />}
-      <canvas ref={canvas} className={styles.media} hidden={!painting} />
-      {ready && !painting && !url && !noMotion && <div className={styles.dot} aria-hidden />}
-      {url && <img className={styles.result} src={url} alt={t("paint.alt", { name })} />}
-      <div className={styles.panel}>
+      {/* beside a dock at the left, the camera keeps the rest of the screen */}
+      <div className={styles.scene} style={{ left: free.left }}>
+        {live && <video ref={setVideo} className={styles.media} autoPlay muted playsInline onLoadedData={() => setHasData(true)} />}
+        <canvas ref={canvas} className={styles.media} hidden={!painting} />
+        {ready && !painting && !url && !noMotion && <div className={styles.dot} aria-hidden />}
+      </div>
+      {url && (
+        <div className={styles.result} style={{ left: free.left, right: free.right, top: free.top, bottom: free.bottom }}>
+          <img src={url} alt={t("paint.alt", { name })} />
+        </div>
+      )}
+      <Bar demo={demo} />
+      <Dock label={t("site.paint")}>
+        {!painting && <DockHead name={t("site.paint")} />}
         <div className={styles.lines} role="status">
           {url ? null : painting ? (
             <>
@@ -149,41 +160,43 @@ export function PaintLight({ site, demo, camera, onBack }: Props) {
             <p className={styles.line}>{t("lens.starting")}</p>
           )}
         </div>
-        {url ? (
-          <>
-            <Button variant="primary" size="l" block onClick={save}>
-              {t("paint.save")}
-            </Button>
-            {live && (
-              <Button variant="secondary" size="l" block onClick={() => setBlob(null)}>
-                {t("paint.again")}
+        <div className={styles.actions}>
+          {url ? (
+            <>
+              <Button variant="primary" size="l" block onClick={save}>
+                {t("paint.save")}
               </Button>
-            )}
-          </>
-        ) : (
-          ready &&
-          !painting && (
-            <Button variant="primary" size="l" block onClick={paint}>
-              {t("paint.start")}
+              {live && (
+                <Button variant="secondary" size="l" block onClick={() => setBlob(null)}>
+                  {t("paint.again")}
+                </Button>
+              )}
+            </>
+          ) : (
+            ready &&
+            !painting && (
+              <Button variant="primary" size="l" block onClick={paint}>
+                {t("paint.start")}
+              </Button>
+            )
+          )}
+          {painting && !url && (
+            <Button variant="secondary" size="l" block onClick={() => stack.current?.stop()}>
+              {t("paint.stop")}
             </Button>
-          )
-        )}
-        {painting && !url && (
-          <Button variant="secondary" size="l" block onClick={() => stack.current?.stop()}>
-            {t("paint.stop")}
-          </Button>
-        )}
-        {!url && (result?.status === "denied" || stopped) && (
-          <Button variant="secondary" size="l" block onClick={retry}>
-            {t("try_again")}
-          </Button>
-        )}
-        {!painting && (
-          <Button variant="secondary" size="l" block onClick={onBack}>
-            {t("back_to", { name })}
-          </Button>
-        )}
-      </div>
+          )}
+          {!url && (result?.status === "denied" || stopped) && (
+            <Button variant="secondary" size="l" block onClick={retry}>
+              {t("try_again")}
+            </Button>
+          )}
+          {!painting && (
+            <Button variant="quiet" block onClick={onBack}>
+              {t("back_to", { name })}
+            </Button>
+          )}
+        </div>
+      </Dock>
     </div>
   );
 }
