@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Icon, Notice, RoundControl } from "../components";
+import { Dock, DockHead } from "../dock/Dock";
+import { Screen } from "../dock/Screen";
 import { siteName, t } from "../i18n/t";
 import { ECHO_MAX_MS, canRecord, openMicrophone, secondsLeft, startRecording } from "../echo/recorder";
 import type { Recording } from "../echo/recording";
 import { sendEcho, toEchoForm } from "../echo/upload";
 import { isBridge, type PhoneSite } from "../sites/sites";
 import styles from "./EchoRecorder.module.css";
+import { PlaceStage } from "./PlaceStage";
 import { Sheet } from "./Sheet";
-import { TopBar } from "./TopBar";
 
 type Phase = "idle" | "recording" | "recorded" | "sent" | "denied" | "unavailable";
 
@@ -142,7 +144,7 @@ export function EchoRecorder({ site, demo, prompt, onBack, onSent }: { site: Pho
   const name = siteName(site);
   const leave = () => (recording && phase !== "sent" ? setLeaving(true) : onBack());
   const back = (
-    <Button variant="secondary" size="l" block onClick={leave}>
+    <Button variant="quiet" block onClick={leave}>
       {t("back_to", { name })}
     </Button>
   );
@@ -194,7 +196,7 @@ export function EchoRecorder({ site, demo, prompt, onBack, onSent }: { site: Pho
             onPress={() => ctl.current?.stop()}
           />
         ) : (
-          <RoundControl state="idle" label={t("echo.tap_record")} onPress={begin} />
+          <RoundControl dock state="idle" label={t("echo.tap_record")} onTap={begin} />
         )}
         {short && phase === "idle" && <p className={styles.short}>{t("echo.short")}</p>}
         <label className={styles.consent}>
@@ -223,11 +225,13 @@ export function EchoRecorder({ site, demo, prompt, onBack, onSent }: { site: Pho
 
   return (
     <>
-    <main className={styles.view}>
-      <TopBar siteName={name} onBack={leave} demo={demo} />
-      <div className={styles.body}>{body}</div>
-      {bottom && <div className={styles.bottom}>{bottom}</div>}
-    </main>
+      <Screen demo={demo} stage={<PlaceStage site={site} />}>
+        <Dock tall label={t(isBridge(site) ? "site.bottle" : "site.echo")}>
+          <DockHead name={t(isBridge(site) ? "site.bottle" : "site.echo")} />
+          <div className={styles.body}>{body}</div>
+          {bottom && <div className={styles.bottom}>{bottom}</div>}
+        </Dock>
+      </Screen>
       {info && (
         <Sheet title={t("echo.what_happens")} onClose={() => setInfo(false)}>
           <p className={styles.info}>
