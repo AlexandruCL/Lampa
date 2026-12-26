@@ -8,15 +8,20 @@ import { markVisited } from "../nav/visited";
 import { isDemo } from "../sensors/demo";
 import { primeDevice, type PrimerResult } from "../sensors/primer";
 import { fetchSite } from "../api/sites";
-import { findSite, type PhoneSite } from "../sites/sites";
+import { Dock, DockHead, DockLog, DockNote } from "../dock/Dock";
+import { Screen } from "../dock/Screen";
+import { CITY, findSite, isBridge, PLACES, type PhoneSite } from "../sites/sites";
+import { CardStage } from "../stage/Card";
+import { FlatMap } from "../stage/FlatMap";
+import { MapStage } from "../stage/MapStage";
+import type { CardFace } from "../stage/table";
 import { PhoneFinale } from "../finale/PhoneFinale";
-import { DemoBadge } from "./DemoBadge";
+import { CityHome } from "./CityHome";
 import styles from "./Join.module.css";
 import { Memorial } from "./Memorial";
 import { RoseWindow } from "./RoseWindow";
-import { Between } from "./Between";
 import { SiteView } from "./SiteView";
-import { useCityWindow } from "./useCityWindow";
+import { useCity } from "./useCity";
 import { fetchStoredWindow } from "./useSiteGlow";
 
 // A reload clears this, so history state from before it is ignored: the AudioContext needs a new tap.
@@ -26,20 +31,6 @@ let lastPrimer: PrimerResult | null = null;
 
 const EMPTY_PANES: null[] = Array(48).fill(null);
 
-function Candle() {
-  return (
-    <svg className={styles.candle} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
-      <rect className={styles.stem} x="94" y="112" width="12" height="48" rx="2" />
-      {/* teardrop 18 x 30, unlit: scaled 0.4 from its base */}
-      <path
-        className={styles.flame}
-        transform="translate(100 112) scale(0.4) translate(-100 -112)"
-        d="M100 82C106 94 109 98 109 103A9 9 0 0 1 91 103C91 98 94 94 100 82Z"
-      />
-    </svg>
-  );
-}
-
 const CITY_LINE: Record<ReturnType<typeof glowWord>, Key> = {
   Asleep: "join.city_asleep",
   Waking: "join.city_waking",
@@ -47,19 +38,25 @@ const CITY_LINE: Record<ReturnType<typeof glowWord>, Key> = {
   "Fully lit": "join.city_fully_lit",
 };
 
-/** The asleep page of `/` (Cristea): the mean glow of the sites in words, and one window of colours from all of them. */
-function CityAsleep({ name }: { name: string }) {
-  const { filled, glow } = useCityWindow();
+const ASLEEP_FACES: ReadonlyMap<string, CardFace> = new Map(PLACES.map((p) => [p.id, "closed"]));
+
+/** The mean glow of the sites in words (Cristea). */
+function CityLine() {
+  const { mean } = useCity();
+  const name = siteName(CITY);
+  return <>{mean === null ? t("join.asleep", { name }) : t(CITY_LINE[glowWord(mean)], { name, pct: Math.round(mean * 100) })}</>;
+}
+
+/** The stage before the visitor has woken anything: the lamplight is low and every card shows its back. */
+function AsleepStage({ site }: { site?: PhoneSite }) {
   return (
-    <>
-      <p className={styles.line}>
-        {glow === null ? t("join.asleep", { name }) : t(CITY_LINE[glowWord(glow)], { name, pct: Math.round(glow * 100) })}
-      </p>
-      <div className={styles.visual}>
-        {/* As the Site view: no backlight or halo while asleep (under 0.15). */}
-        <RoseWindow name={name} size="l" filled={filled} glow={glow !== null && glow >= 0.15 ? glow : undefined} />
-      </div>
-    </>
+    <MapStage
+      at={site?.id ?? null}
+      site={site}
+      faces={ASLEEP_FACES}
+      dim
+      fallback={site ? <CardStage site={site} message={t(site.is_memorial ? "card.memorial" : "card.here")} /> : <FlatMap />}
+    />
   );
 }
 
@@ -98,7 +95,7 @@ export default function Join({ siteId }: { siteId?: string }) {
 
   // DESIGN.md 7.1: the asleep window shows the site's real panes. It starts dark and fills when the API answers.
   const [asleepPanes, setAsleepPanes] = useState<(string | null)[]>(EMPTY_PANES);
-  const windowSiteId = site && !site.is_memorial ? site.id : undefined;
+  const windowSiteId = site && !site.is_memorial && !isBridge(site) ? site.id : undefined;
   useEffect(() => {
     setAsleepPanes(EMPTY_PANES);
     if (windowSiteId === undefined) return;
@@ -109,43 +106,42 @@ export default function Join({ siteId }: { siteId?: string }) {
     };
   }, [windowSiteId]);
 
-  const top = <div className={styles.top}>{demo && <DemoBadge />}</div>;
-
   if (!city && !site && fetched !== null) {
     const failed = fetched === "error";
     return (
-      <main className={styles.page}>
-        {top}
-        {failed ? (
-          <>
-            <Notice variant="error">{t("join.unreachable")}</Notice>
-            <div className={styles.actions}>
+      <Screen demo={demo} stage={null}>
+        <Dock label="LAMPA">
+          {failed ? (
+            <>
+              <DockNote>
+                <Notice variant="error">{t("join.unreachable")}</Notice>
+              </DockNote>
               <Button variant="secondary" size="l" block onClick={() => setAttempt((n) => n + 1)}>
                 {t("join.try_again")}
               </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className={styles.wordmark}>LAMPA</p>
-            <p className={styles.line} role="status">{t("join.looking")}</p>
-          </>
-        )}
-      </main>
+            </>
+          ) : (
+            <DockLog quiet live>
+              {t("join.looking")}
+            </DockLog>
+          )}
+        </Dock>
+      </Screen>
     );
   }
 
   if (!city && !site) {
     return (
-      <main className={styles.page}>
-        {top}
-        <h1 className={styles.name}>{t("join.not_found")}</h1>
-        <div className={styles.actions}>
-          <Button variant="primary" size="l" block onClick={() => navigate("/")}>
-            {t("join.show_all")}
-          </Button>
-        </div>
-      </main>
+      <Screen demo={demo} stage={null}>
+        <Dock label="LAMPA">
+          <DockHead name={t("join.not_found")} />
+          <div className={styles.actions}>
+            <Button variant="primary" size="l" block onClick={() => navigate("/")}>
+              {t("join.show_all")}
+            </Button>
+          </div>
+        </Dock>
+      </Screen>
     );
   }
 
@@ -175,13 +171,9 @@ export default function Join({ siteId }: { siteId?: string }) {
     );
     const remote = new URLSearchParams(search).get("mode") === "remote";
     if (city) {
-      const noLocation = remote || result.location === "denied";
-      const denied = result.location === "denied" && (
-        <Notice variant="info">{t("join.location_off")}</Notice>
-      );
       return (
         <>
-          <Between from={null} primer={result} demo={demo} remote={noLocation} notice={denied || undefined} />
+          <CityHome primer={result} demo={demo} remote={remote} notice={(audioBlocked && notice) || undefined} />
           <PhoneFinale />
         </>
       );
@@ -205,43 +197,31 @@ export default function Join({ siteId }: { siteId?: string }) {
   }
 
   return (
-    <main className={styles.page}>
-      {top}
-      <p className={styles.wordmark}>LAMPA</p>
-      <h1 className={styles.name}>{name}</h1>
-      {memorial ? (
-        <>
-          <p className={styles.line}>{t("memorial.lead")}</p>
-          <div className={styles.visual}>
-            <Candle />
-          </div>
-        </>
-      ) : city ? (
-        <CityAsleep name={name!} />
-      ) : (
-        <>
-          <p className={styles.line}>{t("join.asleep", { name: name! })}</p>
-          <div className={styles.visual}>
-            <RoseWindow name={name!} size="l" filled={asleepPanes} />
-          </div>
-        </>
+    <Screen demo={demo} stage={<AsleepStage site={site} />}>
+      {/* DESIGN.md 7.1: the asleep window shows the site's real panes. */}
+      {windowSiteId && (
+        <div className={styles.glass}>
+          <RoseWindow name={name!} size="s" filled={asleepPanes} />
+        </div>
       )}
-      <div className={styles.actions}>
+      <Dock label={name}>
+        <DockHead name={name!} />
+        <DockLog quiet>{memorial ? t("memorial.lead") : city ? <CityLine /> : t("join.asleep", { name: name! })}</DockLog>
         <p className={styles.hint}>
           <Icon name="headphones" />
           {t("join.headphones")}
         </p>
-        <Button variant="primary" size="l" block loading={busy} onClick={tap}>
-          {memorial
-            ? t("join.listen")
-            : city
-              ? t(busy ? "join.waking_city" : "join.wake_city")
-              : t(busy ? "join.waking" : "join.wake", { name: name! })}
-        </Button>
-        <p className={styles.keep}>
-          {t("join.keep_open")}
-        </p>
-      </div>
-    </main>
+        <div className={styles.actions}>
+          <Button variant="primary" size="l" block loading={busy} onClick={tap}>
+            {memorial
+              ? t("join.listen")
+              : city
+                ? t(busy ? "join.waking_city" : "join.wake_city")
+                : t(busy ? "join.waking" : "join.wake", { name: name! })}
+          </Button>
+        </div>
+        <p className={styles.keep}>{t("join.keep_open")}</p>
+      </Dock>
+    </Screen>
   );
 }
