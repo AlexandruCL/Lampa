@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Icon, type IconName } from "../components";
 import { t } from "../i18n/t";
 import styles from "./Dock.module.css";
@@ -95,17 +95,25 @@ export function DockTray({ items }: { items: TrayItem[] }) {
   );
 }
 
-/** Questions to tap, in one row that scrolls sideways. */
+/** The questions on show: `from` and the one after it, in a circle. */
+export const shownQuestions = <Q,>(questions: readonly Q[], from: number): Q[] =>
+  questions.length < 2 ? [...questions] : [questions[from % questions.length]!, questions[(from + 1) % questions.length]!];
+
+/** Questions to tap: one on a short phone, two on a taller one. The arrow brings the next, so nothing has to be swiped. */
 export function DockQuestions({ questions, playing, onTap }: { questions: readonly { id: string; q: string }[]; playing: string | null; onTap: (id: string) => void }) {
+  const [from, setFrom] = useState(0);
   if (questions.length === 0) return null;
   return (
     <div className={styles.questions} role="group" aria-label={t("dock.questions")}>
-      {questions.map((q) => (
-        <button key={q.id} type="button" className={styles.question} aria-pressed={playing === q.id} onClick={() => onTap(q.id)}>
-          <Icon name={playing === q.id ? "pause" : "play"} size={20} />
-          <span>{q.q}</span>
-        </button>
-      ))}
+      <div className={styles.asked}>
+        {shownQuestions(questions, from).map((q) => (
+          <button key={q.id} type="button" className={styles.question} aria-pressed={playing === q.id} onClick={() => onTap(q.id)}>
+            <Icon name={playing === q.id ? "pause" : "play"} size={20} />
+            <span>{q.q}</span>
+          </button>
+        ))}
+      </div>
+      {questions.length > 1 && <Button variant="icon" icon="next" aria-label={t("dock.next_question")} onClick={() => setFrom((n) => n + 1)} />}
     </div>
   );
 }

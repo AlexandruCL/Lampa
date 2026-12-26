@@ -25,34 +25,25 @@
 .log .you { margin-bottom: var(--space-2xs); color: var(--text-2); }
 .log .quiet { color: var(--text-2); }
 
-.questions {
-  display: flex;
-  gap: var(--space-xs);
-  margin: var(--space-s) calc(var(--space-m) * -1) 0;
-  padding: 2px var(--space-m) var(--space-2xs);
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-.questions::-webkit-scrollbar { display: none; }
+.questions { display: flex; align-items: center; gap: var(--space-2xs); margin-top: var(--space-s); }
+.asked { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .question {
-  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 44px;
-  padding: 4px 14px 4px 11px;
-  scroll-snap-align: start;
-  scroll-margin-left: var(--space-m);
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 12px 4px 11px;
   border: var(--border-control) solid var(--line-strong);
   border-radius: var(--radius-m);
   background: none;
   color: var(--text);
-  font: 400 1rem/1.25 var(--font-ui);
+  font: 400 1rem/1.2 var(--font-ui);
   text-align: left;
-  white-space: nowrap;
+  text-wrap: pretty;
   cursor: pointer;
 }
+.question svg { flex: none; }
 .question:active,
 .question[aria-pressed="true"] { background: var(--surface-2); }
 
@@ -101,7 +92,10 @@
 .note { margin-bottom: var(--space-xs); }
 .note > div { padding: var(--space-xs) var(--space-s); font: 400 0.9375rem/1.4 var(--font-ui); }
 
-@media (max-width: 380px) { .side { font-size: 0.875rem; } }
+@media (max-width: 380px) {
+  .side { font-size: 0.875rem; }
+  .item { font-size: 0.8125rem; }
+}
 
 /* short screens, such as a phone inside a browser: the photograph keeps its room */
 @media (max-height: 720px) and (max-width: 899px) {
@@ -110,6 +104,7 @@
   .log { min-height: 0; max-height: 78px; margin-top: 2px; }
   .log p { font-size: 1rem; line-height: 1.5; }
   .questions { margin-top: var(--space-xs); }
+  .question + .question { display: none; }
   .controls { grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr); align-items: center; gap: var(--space-2xs); margin-top: var(--space-xs); }
   .side { min-height: 60px; padding: 4px 2px; gap: 3px; font-size: 0.875rem; }
   .side svg { width: 22px; height: 22px; }
@@ -129,8 +124,6 @@
     border-radius: var(--radius-m);
   }
   .log { max-height: 240px; }
-  .questions { flex-direction: column; margin-inline: 0; padding-inline: 0; overflow: visible; }
-  .question { white-space: normal; }
 }
 /* a phone held sideways: the dock stands beside the photograph */
 @media (orientation: landscape) and (max-height: 560px) {
