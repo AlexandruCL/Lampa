@@ -6,17 +6,20 @@ Five sites ship: Muzeul MX Corneliu Miklosi (the hackathon venue in Timișoara),
 
 Stack it is written for: Vite, React, TypeScript; styling is one global stylesheet of tokens (`tokens.css`, holding every custom property in this document plus the base rules in 4.5) and one CSS Module per component that reads only those custom properties. No Tailwind, no motion library, no icon library. Canvas 2D for `/screen`, Recharts plus hand-written SVG for `/pulse`, the `qrcode` npm package for QR codes.
 
+The phone app was redesigned in December 2026: one screen with a photograph above and a dock of controls below. Sections 4.4 to 4.7, 6.4, 6.11, 6.12, 6.20, 6.22 and 6.24 to 6.27, and the phone parts of section 7, describe the redesign. `/screen`, `/pulse` and `/curate` did not change.
+
 Design read: an outdoor night installation app for strangers on phones, in a lamp-lit night style. Dials: phone ENERGY 1 / RHYTHM 1 / MOTION 2; `/screen` ENERGY 3 / RHYTHM 1 / MOTION 3; `/pulse` and `/curate` ENERGY 1 / RHYTHM 1 / MOTION 1.
 
 ---
 
 ## 1. Direction
 
-LAMPA is used in the dark: on a cold street in Timișoara's old town, one hand on the phone, headphones in, eyes mostly on the buildings. The interface is a night city with almost no light of its own. Light appears only where people have added it: a site's glow, a caught colour, a raised lamp. The one recognisable idea is **earned light**: the screen stays dark ink, and the single warm accent (1884 arc-lamp amber) is spent only on light and on the one action that makes light. The second motif is the circle: the lens, the rose window, the lamp, the colour clock are all circles; everything else is a plain rectangle.
+LAMPA is used in the dark: on a cold street in Timișoara's old town, one hand on the phone, headphones in, eyes mostly on the buildings. The interface is a night city with almost no light of its own. Light appears only where people have added it: a site's glow, a caught colour, a raised lamp. The one recognisable idea is **earned light**: the screen stays dark ink, and the single warm accent (1884 arc-lamp amber) is spent only on light and on the one action that makes light. The two things people do first are the two things that glow: **talk to the place**, and **light one of the 731 lamps of 1884**. Above the controls stands the city of that time: a paper map in lamplight, with cabinet cards and postcards on it. The second motif is the circle: the lens, the rose window, the lamp, the colour clock are all circles; everything else is a plain rectangle.
 
 This is not:
 
-- a map app (no map on the phone, ever; the Maps links leave the app)
+- a map app (the paper map is the stage of the story: it shows where the places are, never streets or routes; walking is by compass and sound, and the Maps links leave the app)
+- a 3D game (the old photographs stay flat, printed on their cards; nothing is modelled, puffed up or given false depth)
 - a game (no points, badges, streaks, leaderboards, confetti, "unlock"), and at the memorial not even a counter
 - a tour guide (no paragraphs to read while walking; everything important is also spoken)
 - a neon night theme (no glow on controls, no gradients on surfaces, no blur, no violet)
@@ -54,6 +57,8 @@ Neutrals are tinted toward the night blue of the LAMPA cover (hue about 255). Th
 | `--ok` | `#7FD6A0` | curator "Approved", publish step done. Always paired with a check icon |
 | `--focus` | `#A8D1FF` | keyboard focus ring on dark surfaces |
 | `--river` | `#4A7BB0` | the Bega on the `/screen` map (required; decorative, carries no text) |
+| `--card`, `--card-edge` | `#E4D6BA`, `#CDBB98` | the board of the cabinet cards and postcards. Only on the stage above the dock, never on a control |
+| `--card-line` | `rgba(43, 31, 14, 0.55)` | the printed lines on those cards |
 | `--scrim` | `rgba(14, 18, 26, 0.80)` | darkens the camera image outside the colour lens |
 | `--backdrop` | `rgba(14, 18, 26, 0.72)` | behind an open sheet (no blur) |
 
@@ -213,16 +218,20 @@ Buttons are never pills. Cards never nest: two boxes deep at most (a sheet may h
 
 ### 4.4 Layers (z-index)
 
-`0` page, `10` top bar, `20` notice, `30` sheet and backdrop, `40` full-screen light (Lamp lit, finale), `50` demo badge.
+`-2` stage, `-1` the tint of `set_light`, `0` page and dock, `10` bar, `20` notice, `30` sheet and backdrop, `40` full-screen light (Lamp lit, finale), `50` demo badge.
 
 ### 4.5 Breakpoints and safe areas
 
 | Name | Width | Behaviour |
 |---|---|---|
-| phone | under 720px | the design target; one column; actions in the bottom 40% of the screen |
-| wide | 720px and up | phone views are centred in a 560px column on `--bg` |
+| phone | under 900px | the design target; the stage fills the screen and the dock stands at the bottom, at most 72% high |
+| short phone | under 900px wide and at most 720px high | the lamp lies down as a wide button with its words inside, one question shows at a time, the tray rows are 48px |
+| sideways phone | landscape, at most 560px high | the dock stands at the left (46%, at most 412px), the stage fills the rest |
+| wide | 900px and up | the dock is a 412px panel at the left; the stage fills the window |
 | desk | 1024px and up | `/curate` becomes two panes; `/pulse` becomes two columns |
 | screen | `/screen` only | designed for 1920 × 1080 landscape, scales by `--u` from 1280 × 720 to 3840 × 2160; under 1024px wide it shows "The Living Map needs a screen at least 1024 px wide." |
+
+**Nothing on the phone moves sideways.** No view, strip, sheet or picture scrolls or swipes left or right; what does not fit is reached with an arrow button. The one drag in the app is painting with light by finger. `styles/sideways.test.ts` fails when a stylesheet brings sideways scrolling back.
 
 Phone baseline (ship before the first component):
 
@@ -246,11 +255,12 @@ Adjacent targets keep at least `--space-s` (12px) between hit areas. Icon button
 
 ### 4.7 Icons
 
-Nine inline SVG icons, 24 × 24 viewBox, `stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none` unless marked filled. No icon library.
+25 inline SVG icons in `components/Icon/Icon.tsx`, 24 × 24 viewBox, `stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none` unless marked filled. No icon library.
 
 | Name | Path |
 |---|---|
 | back | `M15 5l-7 7 7 7` |
+| next | `M9 5l7 7-7 7` |
 | close | `M6 6l12 12M18 6L6 18` |
 | play (filled) | `M8 5v14l11-7z` |
 | pause (filled) | `M7 5h3v14H7zM14 5h3v14h-3z` |
@@ -259,8 +269,23 @@ Nine inline SVG icons, 24 × 24 viewBox, `stroke: currentColor; stroke-width: 2;
 | check | `M5 12l5 5 9-10` |
 | alert | `M12 3l10 18H2zM12 10v5M12 18v.01` |
 | headphones | `M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z` |
+| keyboard | `M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM7 10h.01M11 10h.01M15 10h.01M8 14h8` |
+| walk | `M12 21s-6.5-5.9-6.5-11a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11-6.5 11zM12 12.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z` |
+| here | `M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3` |
+| lamp | `M8 20h8M12 20v-6M8 9.5L9.5 4h5L16 9.5 14.5 14h-5zM12 7v3` |
+| window | `M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3.5V9M12 15v5.5M3.5 12H9M15 12h5.5` |
+| echo | `M4 5h16v11h-8l-5 4v-4H4zM8 10.5h.01M12 10.5h.01M16 10.5h.01` |
+| bell | `M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 21h4M12 3v2` |
+| brush | `M4 20l1-4L16 5l3 3L8 19zM14 7l3 3` |
+| book | `M12 6.5c-2.200-1.300-5-1.700-8-1.5v13c3-.2 5.800.2 8 1.5 2.200-1.300 5-1.700 8-1.5V5c-3-.2-5.800.2-8 1.5zM12 6.5v13` |
+| years | `M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 15.5l3-4 2 2.5 1.5-1.5 2 3z` |
+| voice | `M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2` |
+| river | `M3 8c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0` |
+| plus | `M12 5v14M5 12h14` |
+| minus | `M5 12h14` |
+| sound | `M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10` |
 
-The compass arrow is its own filled shape: `M12 2l7 19-7-4-7 4z`, drawn at 120px.
+The arrow of the compass is its own filled shape, drawn inside the dial (6.12).
 
 Icons beside a visible word get `aria-hidden="true"`. Icon-only buttons get an `aria-label`.
 
@@ -348,7 +373,7 @@ Vibration runs only where `navigator.vibrate` exists (Android Chrome). iOS gets 
 | Lens reading a colour | glass tone, pitch from hue and lightness | none | colour disk |
 | Colour caught | glass clink | `[40]` | disk fills lens, pane flight |
 | Window completed by you | chord of the window's colours | `[40, 60, 40]` | mini window flare, line "You completed the window." |
-| Arrived at a site | arrival chime | `[30, 60, 30]` | Between sites switches to the Site view with "{Site} is waking." |
+| Arrived at a site | arrival chime | `[30, 60, 30]` | whatever view was open gives way to the Site view with "{Site} is waking." |
 | Arrived at the memorial | no chime; the beacon bed fades out over 3 s | none | Between sites switches to the memorial view; no "waking" line |
 | Lamp lit | lamp crackle and hum | `[20]` | full-screen warm light |
 | Echo sent | none | `[20]` | "Sent." state |

@@ -11,7 +11,7 @@
    The design canvas loads the same families from Google Fonts for preview only.
 
    Breakpoints cannot be custom properties inside @media, so they are listed here:
-   phone under 720px; wide 720px and up (phone views centred in --column-wide); desk 1024px and up; /screen designed at 1920 x 1080, scaled by --u.
+   phone under 900px, short phone at most 720px high, sideways phone landscape and at most 560px high; wide 900px and up (the dock is a --dock-desk panel at the left); desk 1024px and up for /curate and /pulse; /screen designed at 1920 x 1080, scaled by --u.
 */
 
 :root {
